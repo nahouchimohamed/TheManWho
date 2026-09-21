@@ -31,10 +31,12 @@ var _strike_resolved: bool = false
 var _combo_index: int = 0
 var _aggro: bool = false
 
-@onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+## Art for this enemy, from the active art set (see CharacterView). Gameplay only
+## calls play(), cue() and flip_h on it.
+var sprite: CharacterView
+var _view_role := ""
 @onready var strike_hitbox: Area2D = $StrikeHitbox
 @onready var strike_shape: CollisionShape2D = $StrikeHitbox/CollisionShape2D
-@onready var telegraph_fx: Node2D = get_node_or_null("TelegraphFX")
 
 
 func _ready() -> void:
@@ -51,8 +53,7 @@ func _ready() -> void:
 	died.connect(_on_died)
 	posture_broken.connect(_on_posture_broken)
 	posture_recovered.connect(_on_posture_recovered)
-	_ensure_telegraph_fx()
-	_setup_sprite()
+	_make_view()
 	_play_anim("idle")
 
 
@@ -62,7 +63,6 @@ func _apply_role_stats() -> void:
 		max_health = 160.0
 		max_posture = 120.0
 		move_speed = 150.0
-		modulate = Color(1.05, 0.92, 0.95)
 		_aggro = false
 	else:
 		if display_name == "" or display_name == "Shade":
@@ -70,10 +70,9 @@ func _apply_role_stats() -> void:
 		max_health = 45.0
 		max_posture = 55.0
 		move_speed = 170.0
-		modulate = Color(0.85, 0.88, 1.0)
 	remember_modulate()
-	if is_inside_tree() and sprite:
-		sprite.scale = Vector2(1.15, 1.15) if is_boss else Vector2(0.88, 0.88)
+	if is_inside_tree():
+		_make_view()
 
 
 func configure(as_boss: bool, name_override: String = "") -> void:
@@ -85,54 +84,20 @@ func configure(as_boss: bool, name_override: String = "") -> void:
 	_emit_vitals()
 
 
-func _ensure_telegraph_fx() -> void:
-	if telegraph_fx != null:
+func _make_view() -> void:
+	var role := "boss" if is_boss else "shade"
+	if role == _view_role and sprite != null:
 		return
-	telegraph_fx = Node2D.new()
-	telegraph_fx.name = "TelegraphFX"
-	add_child(telegraph_fx)
-	var glow := ColorRect.new()
-	glow.name = "Glow"
-	glow.size = Vector2(56, 56)
-	glow.position = Vector2(8, -58)
-	glow.color = Color(0.95, 0.35, 0.2, 0.0)
-	telegraph_fx.add_child(glow)
-	var mark := Label.new()
-	mark.name = "Mark"
-	mark.text = "!"
-	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	mark.position = Vector2(18, -72)
-	mark.add_theme_font_size_override("font_size", 28)
-	mark.add_theme_color_override("font_color", Color(1.0, 0.45, 0.25))
-	mark.modulate.a = 0.0
-	telegraph_fx.add_child(mark)
-
-
-func _setup_sprite() -> void:
-	var tex: Texture2D = load("res://assets/sprites/enemy_sheet.png")
-	sprite.sprite_frames = SpriteFramesUtil.from_sheet(
-		tex,
-		FRAME,
-		FRAME,
-		{
-			"idle": [0, 1],
-			"walk": [2, 3],
-			"telegraph": [4, 5],
-			"strike": [6, 7, 8],
-			"broken": [9],
-			"dead": [10],
-		},
-		8.0
-	)
-	sprite.offset = Vector2(0, -64)
-	if is_boss:
-		sprite.scale = Vector2(1.15, 1.15)
-	else:
-		sprite.scale = Vector2(0.88, 0.88)
-	sprite.sprite_frames.set_animation_speed("telegraph", 5.0)
-	sprite.sprite_frames.set_animation_speed("strike", 14.0)
-	sprite.sprite_frames.set_animation_loop("dead", false)
-	sprite.sprite_frames.set_animation_loop("broken", true)
+	if sprite != null:
+		sprite.queue_free()
+	_view_role = role
+	sprite = ArtLibrary.make_view(role)
+	# View origin sits at the feet: the bottom of the body collider.
+	var col: CollisionShape2D = $CollisionShape2D
+	sprite.position = Vector2(0, col.position.y + (col.shape as RectangleShape2D).size.y * 0.5)
+	sprite.z_index = 2
+	add_child(sprite)
+	_play_anim("idle")
 
 
 func setup(player: Combatant) -> void:
@@ -147,7 +112,6 @@ func _physics_process(delta: float) -> void:
 	if is_dead:
 		velocity.x = 0.0
 		move_and_slide()
-		_set_telegraph_visible(false)
 		return
 
 	_phase_timer -= delta
@@ -164,21 +128,17 @@ func _physics_process(delta: float) -> void:
 		Phase.BROKEN:
 			velocity.x = 0.0
 			_play_anim("broken")
-			sprite.modulate = Color(1.0, 0.55, 0.55)
-			_set_telegraph_visible(false)
 			if _phase_timer <= 0.0 and not is_dead:
 				recover_posture()
 		Phase.DEAD:
 			velocity.x = 0.0
-			_set_telegraph_visible(false)
 
 	move_and_slide()
 	_update_facing_visual()
 
 
 func _process_idle(_delta: float) -> void:
-	sprite.modulate = Color.WHITE
-	_set_telegraph_visible(false)
+	sprite.cue(&"recover")
 	if not is_instance_valid(_player) or _player.is_dead:
 		velocity.x = 0.0
 		_play_anim("idle")
@@ -219,9 +179,8 @@ func _process_telegraph(_delta: float) -> void:
 	_play_anim("telegraph")
 	var tele := TELEGRAPH_TIME if is_boss else TELEGRAPH_TIME_TRASH
 	var t := 1.0 - clampf(_phase_timer / tele, 0.0, 1.0)
-	_set_telegraph_visible(true, 0.25 + t * 0.65)
-	# Pulse sprite tint so the wind-up is obvious
-	sprite.modulate = Color(1.0, 0.75 + 0.25 * t, 0.55 + 0.2 * t)
+	# The art shows the wind-up (glint, tint...) so the parry can be timed by eye.
+	sprite.cue(&"telegraph", t)
 	if _phase_timer <= 0.0:
 		_start_strike()
 
@@ -229,8 +188,7 @@ func _process_telegraph(_delta: float) -> void:
 func _process_strike(_delta: float) -> void:
 	velocity.x = facing * 55.0
 	_play_anim("strike")
-	sprite.modulate = Color(1.0, 0.7, 0.65)
-	_set_telegraph_visible(false)
+	sprite.cue(&"strike")
 
 	var elapsed := STRIKE_TIME - _phase_timer
 	var active := elapsed >= STRIKE_ACTIVE_START and elapsed <= STRIKE_ACTIVE_END
@@ -250,7 +208,7 @@ func _process_strike(_delta: float) -> void:
 
 func _process_recover(_delta: float) -> void:
 	velocity.x = 0.0
-	sprite.modulate = Color(0.9, 0.9, 0.92)
+	sprite.cue(&"recover")
 	_play_anim("idle")
 	if _phase_timer <= 0.0:
 		phase = Phase.IDLE
@@ -294,38 +252,26 @@ func _try_resolve_strike() -> void:
 		attack_resolved.emit(bool(result.get("deflected", false)))
 
 
-func _set_telegraph_visible(on: bool, alpha: float = 0.0) -> void:
-	if telegraph_fx == null:
-		return
-	var glow: ColorRect = telegraph_fx.get_node_or_null("Glow")
-	var mark: Label = telegraph_fx.get_node_or_null("Mark")
-	if glow:
-		glow.color.a = alpha if on else 0.0
-		glow.position.x = 10.0 * facing
-	if mark:
-		mark.modulate.a = (0.4 + alpha * 0.6) if on else 0.0
-		mark.position.x = 18.0 if facing > 0 else -8.0
-
-
 func _update_facing_visual() -> void:
 	sprite.flip_h = facing < 0
 	strike_hitbox.position.x = 38.0 * facing
 
 
 func _play_anim(anim: String) -> void:
-	if sprite.animation != anim or not sprite.is_playing():
+	if sprite == null:
+		return
+	if sprite.animation != StringName(anim) or not sprite.is_playing():
 		sprite.play(anim)
 
 
 func _on_posture_broken() -> void:
 	phase = Phase.BROKEN
 	_phase_timer = 3.6
-	strike_shape.disabled = true
-	strike_hitbox.monitoring = false
+	strike_shape.set_deferred("disabled", true)
+	strike_hitbox.set_deferred("monitoring", false)
 	velocity = Vector2.ZERO
-	_set_telegraph_visible(false)
 	_play_anim("broken")
-	sprite.modulate = Color(1.0, 0.45, 0.45)
+	sprite.cue(&"broken")
 	if is_instance_valid(_player) and _player.has_method("set_deathblow_target"):
 		_player.set_deathblow_target(self)
 
@@ -335,7 +281,7 @@ func _on_posture_recovered() -> void:
 		return
 	phase = Phase.IDLE
 	_phase_timer = 0.7
-	sprite.modulate = Color.WHITE
+	sprite.cue(&"recover")
 	_play_anim("idle")
 	if is_instance_valid(_player) and _player.has_method("clear_deathblow_target"):
 		_player.clear_deathblow_target()
@@ -343,13 +289,46 @@ func _on_posture_recovered() -> void:
 
 func _on_died() -> void:
 	phase = Phase.DEAD
-	strike_shape.disabled = true
-	_set_telegraph_visible(false)
-	sprite.modulate = Color(0.7, 0.7, 0.75)
+	strike_shape.set_deferred("disabled", true)
+	sprite.cue(&"recover")
 	_play_anim("dead")
 	if is_instance_valid(_player) and _player.has_method("clear_deathblow_target"):
 		_player.clear_deathblow_target()
 	defeated.emit()
+
+
+## Bosses take two deathblows: the first only wounds, the second is lethal.
+func is_final_deathblow() -> bool:
+	return not is_boss or health <= max_health * 0.5
+
+
+func receive_deathblow() -> void:
+	if is_dead:
+		return
+	if is_final_deathblow():
+		take_damage(999.0, 0.0)
+		return
+	take_damage(max_health * 0.55, 0.0)
+	recover_posture()
+	_phase_timer = 1.2
+
+
+## Spared: kneel, then fade out of the level.
+func yield_and_leave() -> void:
+	if is_dead:
+		return
+	is_dead = true
+	phase = Phase.DEAD
+	strike_shape.disabled = true
+	strike_hitbox.monitoring = false
+	_play_anim("broken")
+	sprite.cue(&"yield")
+	if is_instance_valid(_player) and _player.has_method("clear_deathblow_target"):
+		_player.clear_deathblow_target()
+	var tw := create_tween()
+	tw.tween_interval(1.4)
+	tw.tween_property(self, "modulate:a", 0.0, 1.2)
+	tw.tween_callback(func (): visible = false)
 
 
 func face_toward(x: float) -> void:

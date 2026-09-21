@@ -22,33 +22,24 @@ func _ready() -> void:
 
 
 func _play_cinematic() -> void:
+	var data: Dictionary = GameState.ending_data()
+	var lines: Array = data["lines"].duplicate()
+	if GameState.is_parry_master():
+		lines.append(GameState.PARRY_MASTER_LINE)
+	var kanji := _make_kanji(str(data["kanji"]), data["color"])
+
 	var tw := create_tween()
 	tw.tween_property(fade, "modulate:a", 0.28, 1.6)
 	tw.parallel().tween_property(letterbox_top, "offset_bottom", 100.0, 1.4).from(0.0)
 	tw.parallel().tween_property(letterbox_bottom, "offset_top", -100.0, 1.4).from(0.0)
 
-	tw.tween_callback(func ():
-		line_label.text = "You walked the path with a blade..."
-	)
-	tw.tween_property(line_label, "modulate:a", 1.0, 1.1)
-	tw.tween_interval(1.8)
-	tw.tween_property(line_label, "modulate:a", 0.0, 0.7)
+	for line in lines:
+		tw.tween_callback(func (): line_label.text = line)
+		tw.tween_property(line_label, "modulate:a", 1.0, 1.1)
+		tw.tween_interval(1.9)
+		tw.tween_property(line_label, "modulate:a", 0.0, 0.75)
 
-	tw.tween_callback(func ():
-		line_label.text = "But those you vowed to protect..."
-	)
-	tw.tween_property(line_label, "modulate:a", 1.0, 1.1)
-	tw.tween_interval(1.9)
-	tw.tween_property(line_label, "modulate:a", 0.0, 0.75)
-
-	tw.tween_callback(func ():
-		line_label.text = "...are gone."
-	)
-	tw.tween_property(line_label, "modulate:a", 1.0, 1.2)
-	tw.tween_interval(2.0)
-	tw.tween_property(line_label, "modulate:a", 0.0, 0.9)
-
-	# Title morph — the core demo idea
+	# Title morph: the base title, then the name this run earned.
 	tw.tween_callback(func ():
 		title_label.text = GameState.BASE_TITLE
 		title_label.add_theme_color_override("font_color", Color(0.92, 0.88, 0.8))
@@ -56,20 +47,19 @@ func _play_cinematic() -> void:
 	)
 	tw.tween_property(title_label, "modulate:a", 1.0, 1.3)
 	tw.tween_interval(1.6)
-
 	tw.tween_property(title_label, "modulate:a", 0.0, 0.85)
 	tw.tween_interval(0.25)
 	tw.tween_callback(func ():
-		GameState.set_ending("lost_it_all")
 		title_label.text = GameState.resolved_title
-		title_label.add_theme_color_override("font_color", Color(0.82, 0.26, 0.22))
+		title_label.add_theme_color_override("font_color", data["color"])
 		title_label.add_theme_font_size_override("font_size", 44)
 	)
-	tw.tween_property(title_label, "modulate:a", 1.0, 1.6)
+	tw.tween_property(kanji, "modulate:a", 0.22, 1.6)
+	tw.parallel().tween_property(title_label, "modulate:a", 1.0, 1.6)
 	tw.tween_interval(1.3)
 
 	tw.tween_callback(func ():
-		line_label.text = "Ending — The Man Who Lost It All"
+		line_label.text = "Ending — " + GameState.resolved_title
 		line_label.add_theme_color_override("font_color", Color(0.7, 0.64, 0.58))
 	)
 	tw.tween_property(line_label, "modulate:a", 1.0, 1.1)
@@ -81,6 +71,22 @@ func _play_cinematic() -> void:
 		continue_label.modulate.a = 0.0
 		create_tween().tween_property(continue_label, "modulate:a", 1.0, 0.9)
 	)
+
+
+func _make_kanji(glyph: String, tint: Color) -> Label:
+	var k := Label.new()
+	k.text = glyph
+	k.add_theme_font_override("font", LevelDressing.brush_font())
+	k.add_theme_font_size_override("font_size", 420)
+	k.add_theme_color_override("font_color", tint.lightened(0.3))
+	k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	k.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	k.set_anchors_preset(Control.PRESET_FULL_RECT)
+	k.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	k.modulate.a = 0.0
+	add_child(k)
+	move_child(k, 1)
+	return k
 
 
 func _unhandled_input(event: InputEvent) -> void:

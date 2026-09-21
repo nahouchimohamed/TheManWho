@@ -17,9 +17,6 @@ script = ExtResource("1_enemy")
 position = Vector2(0, -26)
 shape = SubResource("RectangleShape2D_body")
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
-z_index = 2
-
 [node name="StrikeHitbox" type="Area2D" parent="."]
 position = Vector2(34, -26)
 collision_layer = 16

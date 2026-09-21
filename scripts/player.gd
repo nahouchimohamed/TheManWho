@@ -40,7 +40,8 @@ var _jump_buffer: float = 0.0
 var _was_on_floor: bool = true
 var _land_squash: float = 0.0
 
-@onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
+## Art for the player (see CharacterView).
+var sprite: CharacterView
 @onready var attack_hitbox: Area2D = $AttackHitbox
 @onready var attack_shape: CollisionShape2D = $AttackHitbox/CollisionShape2D
 @onready var spark: Sprite2D = $ParrySpark
@@ -68,38 +69,13 @@ func _ready() -> void:
 
 
 func _setup_sprite() -> void:
-	var tex: Texture2D = load("res://assets/sprites/player_sheet.png")
-	# Sheet: idle4 run6 jump2 fall2 swing4 parry5 hurt1 deathblow5 dead1 = 30
-	sprite.sprite_frames = SpriteFramesUtil.from_sheet(
-		tex,
-		FRAME,
-		FRAME,
-		{
-			"idle": [0, 1, 2, 3],
-			"run": [4, 5, 6, 7, 8, 9],
-			"jump": [10, 11],
-			"fall": [12, 13],
-			"swing": [14, 15, 16, 17],
-			"parry": [18, 19, 20, 21, 22],
-			"hurt": [23],
-			"deathblow": [24, 25, 26, 27, 28],
-			"dead": [29],
-		},
-		10.0
-	)
-	sprite.sprite_frames.set_animation_speed("idle", 6.0)
-	sprite.sprite_frames.set_animation_speed("run", 12.0)
-	sprite.sprite_frames.set_animation_speed("jump", 8.0)
-	sprite.sprite_frames.set_animation_speed("fall", 8.0)
-	sprite.sprite_frames.set_animation_speed("swing", 14.0)
-	sprite.sprite_frames.set_animation_speed("parry", 16.0)
-	sprite.sprite_frames.set_animation_speed("deathblow", 11.0)
-	sprite.sprite_frames.set_animation_loop("parry", false)
-	sprite.sprite_frames.set_animation_loop("deathblow", false)
-	sprite.sprite_frames.set_animation_loop("swing", false)
-	# Side-view Idle Slayer feet near bottom of 128px frame
-	sprite.offset = Vector2(0, -64)
-	sprite.scale = Vector2(1.0, 1.0)
+	# Art comes from the active art set; gameplay only uses the CharacterView API.
+	sprite = ArtLibrary.make_view("player")
+	# View origin sits at the feet: the bottom of the body collider.
+	var col: CollisionShape2D = $CollisionShape2D
+	sprite.position = Vector2(0, col.position.y + (col.shape as RectangleShape2D).size.y * 0.5)
+	sprite.z_index = 2
+	add_child(sprite)
 	spark.texture = load("res://assets/sprites/parry_spark.png")
 	spark.centered = true
 	spark.scale = Vector2(1.35, 1.35)
@@ -111,6 +87,7 @@ func _physics_process(delta: float) -> void:
 		_coyote = COYOTE_TIME
 		if not _was_on_floor and velocity.y >= 0.0:
 			_land_squash = LAND_DUST_TIME
+			_puff_dust(10)
 	else:
 		_coyote = maxf(0.0, _coyote - delta)
 		velocity.y += gravity * delta
@@ -215,6 +192,7 @@ func _try_jump() -> bool:
 	if not (is_on_floor() or _coyote > 0.0):
 		return false
 	velocity.y = jump_velocity
+	_puff_dust(6)
 	_jump_buffer = 0.0
 	_coyote = 0.0
 	SFX.play("jump", randf_range(0.95, 1.05))
@@ -289,7 +267,10 @@ func _process_deathblow(delta: float) -> void:
 
 	if elapsed >= 0.32 and is_instance_valid(_deathblow_target) and not _deathblow_target.is_dead and not _attack_hit_done:
 		_attack_hit_done = true
-		_deathblow_target.take_damage(999.0, 0.0)
+		if _deathblow_target.has_method("receive_deathblow"):
+			_deathblow_target.receive_deathblow()
+		else:
+			_deathblow_target.take_damage(999.0, 0.0)
 		_parry_success_flash = 0.18
 		spark.visible = true
 		spark.position = Vector2(28.0 * facing, -28.0)
@@ -307,7 +288,7 @@ func _start_attack() -> void:
 	_state_timer = ATTACK_DURATION
 	_attack_hit_done = false
 	attack_shape.disabled = true
-	_play_anim("swing")
+	sprite.play("swing", true)
 	SFX.play("swing", randf_range(0.92, 1.08))
 
 
@@ -315,7 +296,7 @@ func _start_deflect() -> void:
 	state = State.DEFLECT
 	_state_timer = DEFLECT_WINDOW
 	spark.visible = false
-	_play_anim("parry")
+	sprite.play("parry", true)
 
 
 func _start_deathblow() -> void:
@@ -330,7 +311,7 @@ func _start_deathblow() -> void:
 		_deathblow_target.global_position.x - facing * 42.0,
 		global_position.y
 	)
-	_play_anim("deathblow")
+	sprite.play("deathblow", true)
 	SFX.play("deathblow")
 	requested_deathblow.emit()
 
@@ -382,7 +363,9 @@ func clear_deathblow_target() -> void:
 func _update_deathblow_prompt() -> void:
 	deathblow_prompt.visible = can_deathblow and state != State.DEATHBLOW
 	if deathblow_prompt.visible:
-		deathblow_prompt.text = "E — Deathblow"
+		var final_boss: bool = is_instance_valid(_deathblow_target) and "is_boss" in _deathblow_target \
+			and _deathblow_target.is_boss and _deathblow_target.is_final_deathblow()
+		deathblow_prompt.text = "E Execute  ·  Q Spare" if final_boss else "E — Deathblow"
 		deathblow_prompt.position = Vector2(-70, -78)
 		deathblow_prompt.modulate = Color(1.0, 0.85, 0.4, 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.01))
 
@@ -396,12 +379,16 @@ func _update_visuals() -> void:
 	if _land_squash > 0.0:
 		var k := _land_squash / LAND_DUST_TIME
 		sprite.scale = Vector2(1.0 + 0.08 * k, 1.0 - 0.12 * k)
+	elif not is_on_floor():
+		# Stretch on the rise, settle at the apex.
+		var k := clampf(-velocity.y / 450.0, -0.4, 1.0)
+		sprite.scale = Vector2(1.0 - 0.06 * k, 1.0 + 0.08 * k)
 	else:
 		sprite.scale = Vector2.ONE
 
 
 func _play_anim(anim: String) -> void:
-	if sprite.animation != anim or not sprite.is_playing():
+	if sprite.animation != StringName(anim) or not sprite.is_playing():
 		sprite.play(anim)
 
 
@@ -434,3 +421,31 @@ func _on_posture_broken() -> void:
 			if state == State.HURT:
 				state = State.IDLE
 	)
+
+
+## Ink-grey dust puff at the feet (jump, landing).
+func _puff_dust(amount: int) -> void:
+	var p := CPUParticles2D.new()
+	p.one_shot = true
+	p.emitting = false
+	p.amount = amount
+	p.lifetime = 0.45
+	p.explosiveness = 0.95
+	p.direction = Vector2(0, -1)
+	p.spread = 80.0
+	p.gravity = Vector2(0, 60)
+	p.initial_velocity_min = 30.0
+	p.initial_velocity_max = 85.0
+	p.scale_amount_min = 3.0
+	p.scale_amount_max = 6.0
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 1))
+	curve.add_point(Vector2(1, 0))
+	p.scale_amount_curve = curve
+	p.color = Color(0.82, 0.8, 0.77, 0.7)
+	p.top_level = true
+	p.global_position = global_position + Vector2(0, -6)
+	p.z_index = 3
+	add_child(p)
+	p.emitting = true
+	get_tree().create_timer(0.8).timeout.connect(p.queue_free)
