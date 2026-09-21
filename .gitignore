@@ -18,6 +18,13 @@ __pycache__/
 .idea/
 *.log
 
+# local only: reference pictures, notes, render scratch and backups
+testSprite/
+design/title_video/
+design/hero/out/
+assets/sfx/_old/
+assets/sprites/_*
+
 # art and audio stay on the PC, not on GitHub
 *.png
 *.jpg
