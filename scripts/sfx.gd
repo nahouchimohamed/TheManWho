@@ -9,8 +9,16 @@ var _volumes := {
 	"hit": -4.0,
 	"deathblow": -1.5,
 	"jump": -10.0,
+	"dash": -7.0,
+	"transform": -4.0,
+	"drain": -6.0,
 	"telegraph": -5.0,
 	"ally_death": -3.0,
+	"footstep": -14.0,
+	"land": -9.0,
+	"sheathe": -6.0,
+	"ui_select": -8.0,
+	"ui_move": -12.0,
 }
 
 
