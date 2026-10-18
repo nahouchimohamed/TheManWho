@@ -1,0 +1,153 @@
+[gd_scene format=3 uid="uid://bqridge001"]
+
+[ext_resource type="Script" path="res://scripts/ridge.gd" id="1_ridge"]
+[ext_resource type="PackedScene" uid="uid://bqplayer001" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="Script" path="res://scripts/ui_hud.gd" id="5_hud"]
+[node name="Ridge" type="Node2D"]
+script = ExtResource("1_ridge")
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+position = Vector2(90, 400)
+
+[node name="Enemies" type="Node2D" parent="."]
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(400, 260)
+zoom = Vector2(0.62, 0.62)
+limit_left = -80
+limit_top = -160
+limit_right = 2800
+limit_bottom = 560
+position_smoothing_enabled = true
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("5_hud")
+
+[node name="Root" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="PlayerPanel" type="VBoxContainer" parent="HUD/Root"]
+layout_mode = 0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 280.0
+offset_bottom = 90.0
+theme_override_constants/separation = 6
+
+[node name="Label" type="Label" parent="HUD/Root/PlayerPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "YOU"
+
+[node name="HPBar" type="ProgressBar" parent="HUD/Root/PlayerPanel"]
+custom_minimum_size = Vector2(240, 14)
+layout_mode = 2
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="PostureBar" type="ProgressBar" parent="HUD/Root/PlayerPanel"]
+custom_minimum_size = Vector2(240, 10)
+layout_mode = 2
+max_value = 100.0
+value = 0.0
+show_percentage = false
+
+[node name="EnemyPanel" type="VBoxContainer" parent="HUD/Root"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -280.0
+offset_top = 20.0
+offset_right = -24.0
+offset_bottom = 90.0
+grow_horizontal = 0
+theme_override_constants/separation = 6
+
+[node name="Label" type="Label" parent="HUD/Root/EnemyPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.9, 1)
+theme_override_font_sizes/font_size = 12
+text = "ASHEN BLADE"
+horizontal_alignment = 2
+
+[node name="HPBar" type="ProgressBar" parent="HUD/Root/EnemyPanel"]
+custom_minimum_size = Vector2(240, 14)
+layout_mode = 2
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="PostureBar" type="ProgressBar" parent="HUD/Root/EnemyPanel"]
+custom_minimum_size = Vector2(240, 10)
+layout_mode = 2
+max_value = 100.0
+value = 0.0
+show_percentage = false
+
+[node name="Hint" type="Label" parent="HUD/Root"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -360.0
+offset_top = -48.0
+offset_right = 360.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 0.9, 0.8, 0.85)
+theme_override_font_sizes/font_size = 13
+text = "A/D move · Space jump (twice) · Shift dash · LMB swing · RMB parry · E deathblow"
+horizontal_alignment = 1
+
+[node name="Banner" type="Label" parent="HUD/Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -260.0
+offset_top = 110.0
+offset_right = 260.0
+offset_bottom = 148.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.96, 0.92, 0.84, 0.9)
+theme_override_colors/font_shadow_color = Color(0.05, 0.02, 0.02, 0.65)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/font_size = 22
+text = ""
+horizontal_alignment = 1
+
+[node name="Vignette" type="ColorRect" parent="HUD/Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.08, 0.04, 0.05, 0.16)
+
+[node name="UIFade" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="Fade" type="ColorRect" parent="UIFade"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.12, 0.06, 0.18, 1)

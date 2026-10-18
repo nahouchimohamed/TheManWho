@@ -1,0 +1,92 @@
+{
+ "_doc": "The Ridge: the tutorial level before the Torii Path. Units are world pixels, y grows downward. Rects are [x, y, w, h] with y = top surface. Read by scripts/ridge.gd (collision, enemies, hints) and by the level art (scripts/art/ridge_anime.gd). Jump reach: about 95 px up (held jump), 200 px across.",
+ "name": "The Ridge",
+ "bounds": [-420, -700, 8380, 1000],
+ "kill_y": 900,
+ "spawn": [90, 400],
+ "solids": [
+  {"id": "cliff", "rect": [-400, 400, 1160, 700]},
+  {"id": "step", "rect": [760, 340, 420, 760]},
+  {"id": "pit_floor", "rect": [1180, 560, 150, 540]},
+  {"id": "far_bank", "rect": [1330, 340, 310, 760]},
+  {"id": "high_ledge", "rect": [1640, 250, 860, 850]},
+  {"id": "stair_1", "rect": [2500, 330, 200, 770]},
+  {"id": "stair_2", "rect": [2700, 410, 200, 690]},
+  {"id": "ravine", "rect": [2900, 500, 800, 600]},
+  {"id": "climb_1", "rect": [3540, 420, 110, 28], "floating": true},
+  {"id": "climb_2", "rect": [3390, 340, 110, 28], "floating": true},
+  {"id": "climb_3", "rect": [3560, 260, 120, 28], "floating": true},
+  {"id": "plateau", "rect": [3700, 170, 700, 930]},
+  {"id": "thorn_floor", "rect": [4400, 330, 700, 770]},
+  {"id": "stone_1", "rect": [4500, 180, 130, 28], "floating": true},
+  {"id": "stone_2", "rect": [4700, 150, 140, 28], "floating": true},
+  {"id": "stone_3", "rect": [4910, 185, 130, 28], "floating": true},
+  {"id": "summit", "rect": [5100, 180, 320, 920]},
+  {"id": "gap_floor", "rect": [5420, 330, 300, 770]},
+  {"id": "landing", "rect": [5720, 180, 240, 920]},
+  {"id": "tall_wall", "rect": [5960, 10, 190, 1090]},
+  {"id": "summit_far", "rect": [6150, 180, 1550, 920]},
+  {"id": "descent", "rect": [7700, 180, 600, 920]}
+ ],
+ "walls": [
+  {"id": "left_edge", "rect": [-140, -800, 40, 1400]},
+  {"id": "right_edge", "rect": [8300, -800, 40, 1400]}
+ ],
+ "gates": [
+  {"id": "warden_gate", "rect": [7690, -60, 26, 240], "opens_when": "warden_defeated"}
+ ],
+ "hazards": [
+  {"id": "gap_thorns", "rect": [1180, 532, 150, 28]},
+  {"id": "field_thorns", "rect": [4400, 302, 700, 28]},
+  {"id": "dash_thorns", "rect": [5420, 302, 300, 28]}
+ ],
+ "checkpoints": [
+  {"id": "edge", "pos": [90, 400]},
+  {"id": "summit_shrine", "pos": [5240, 180], "shrine": true}
+ ],
+ "hints": [
+  {"x": -100, "text": "A / D — walk"},
+  {"x": 560, "text": "Space — jump"},
+  {"x": 1000, "text": "Thorns cut deep. Jump the gap"},
+  {"x": 1400, "text": "Hold Space to jump higher"},
+  {"x": 1740, "text": "LMB — strike"},
+  {"x": 2930, "text": "Flyers dive at you. Strike as they pull up — or RMB to parry the dive"},
+  {"x": 3380, "text": "Climb"},
+  {"x": 4300, "text": "Cross the thorns. Tap Space for a short hop"},
+  {"x": 5160, "text": "Shrines heal you and keep your place"},
+  {"x": 5300, "text": "Too wide to jump. Space again in the air, or Shift to shadow dash"},
+  {"x": 5420, "text": "RMB the moment it strikes — parry"},
+  {"x": 5740, "text": "Jump twice and grab the ledge. Space climbs, S lets go"},
+  {"x": 7900, "text": "The Torii Path lies below →"}
+ ],
+ "signs": [
+  {"id": "sitting_stone", "x": 260, "text": "You sat at this edge until the moon was high. The blade on your back did not let you stay."},
+  {"id": "grave", "x": 2260, "text": "A sword in the earth, no name beside it."},
+  {"id": "ravine_stone", "x": 3020, "text": "The shades came down from the shrine. Then the birds stopped singing."},
+  {"id": "summit_stone", "x": 6880, "text": "Beyond the gate the Torii Path begins. Someone is waiting on it."}
+ ],
+ "enemies": [
+  {"type": "crawler", "pos": [2050, 250], "patrol": [1700, 2460]},
+  {"type": "crawler", "pos": [3150, 500], "patrol": [2930, 3480]},
+  {"type": "flyer", "pos": [3250, 370]},
+  {"type": "flyer", "pos": [3460, 190]},
+  {"type": "crawler", "pos": [4050, 170], "patrol": [3760, 4370]},
+  {"type": "flyer", "pos": [4760, 30]},
+  {"type": "shade", "pos": [6560, 180], "name": "Ridge Shade"},
+  {"type": "warden", "pos": [7370, 180], "name": "Ridge Warden"}
+ ],
+ "exit": {"rect": [8040, -200, 120, 380], "to": "torii_path"},
+ "props": [
+  {"type": "cliff_edge", "x": -100, "y": 400},
+  {"type": "sitting_rock", "x": 40, "y": 400},
+  {"type": "stone_lantern", "x": 420, "y": 400},
+  {"type": "stone_lantern", "x": 1480, "y": 340},
+  {"type": "grave_sword", "x": 2260, "y": 250},
+  {"type": "stone_lantern", "x": 2980, "y": 500},
+  {"type": "dead_tree", "x": 3900, "y": 170},
+  {"type": "shrine", "x": 5240, "y": 180},
+  {"type": "stone_lantern", "x": 6980, "y": 180},
+  {"type": "stone_lantern", "x": 7600, "y": 180},
+  {"type": "torii", "x": 8100, "y": 180}
+ ]
+}
