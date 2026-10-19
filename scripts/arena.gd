@@ -71,6 +71,7 @@ func _ready() -> void:
 
 	player.perfect_deflect.connect(_on_perfect_deflect)
 	player.requested_deathblow.connect(_on_deathblow)
+	player.deathblow_hit.connect(_on_deathblow_hit)
 	player.died.connect(_on_player_died)
 	player.deathblow_ready_changed.connect(_on_deathblow_ready)
 	ally.died.connect(_on_ally_died)
@@ -368,11 +369,16 @@ func _on_perfect_deflect() -> void:
 		hud.set_hint("Good — fill their gold posture bar, then press E")
 
 
+func _on_deathblow_hit() -> void:
+	_hitstop(float(player.get("finisher").get("stop", 0.1)))
+	_shake(float(player.get("finisher").get("shake", 1.6)))
+
+
 func _on_deathblow() -> void:
 	_hitstop(0.08)
-	_shake(1.6)
+	_shake(float(player.get("finisher").get("shake", 1.6)) * 0.5)
 	var punch := create_tween()
-	punch.tween_property(camera, "zoom", BASE_ZOOM * 1.16, 0.08)
+	punch.tween_property(camera, "zoom", BASE_ZOOM * float(player.get("finisher").get("zoom", 1.16)), 0.08)
 	punch.tween_property(camera, "zoom", BASE_ZOOM, 0.28)\
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	if beat != Beat.AMBUSH:

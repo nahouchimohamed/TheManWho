@@ -66,7 +66,6 @@ func face_toward(x: float) -> void:
 	var dir := signi(int(x - global_position.x))
 	if dir != 0:
 		facing = dir
-		scale.x = absf(scale.x) * float(facing)
 
 
 func take_damage(amount: float, posture_amount: float = 0.0) -> void:
@@ -79,6 +78,18 @@ func take_damage(amount: float, posture_amount: float = 0.0) -> void:
 		add_posture(posture_amount)
 	if health <= 0.0:
 		_die()
+
+
+## Life drain: takes health with no flinch or posture, never below `leave`. Returns what was taken.
+func drain(amount: float, leave: float = 0.0) -> float:
+	if is_dead:
+		return 0.0
+	var got := clampf(amount, 0.0, maxf(0.0, health - leave))
+	health -= got
+	health_changed.emit(health, max_health)
+	if health <= 0.0:
+		_die()
+	return got
 
 
 func add_posture(amount: float) -> void:
