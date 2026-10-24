@@ -12,6 +12,9 @@ var _can_continue: bool = false
 
 func _ready() -> void:
 	Engine.time_scale = 1.0
+	var ui_theme := ArtLibrary.ui_theme()
+	if ui_theme:
+		_apply_theme(ui_theme)
 	continue_label.visible = false
 	continue_label.text = "Press E or click to return"
 	title_label.text = GameState.BASE_TITLE
@@ -19,6 +22,20 @@ func _ready() -> void:
 	line_label.modulate.a = 0.0
 	fade.modulate.a = 1.0
 	_play_cinematic()
+
+
+## Art-set theme (ArtLibrary.ui_theme()): themed fonts and outline, navy backdrop.
+## The cinematic, its text and colours are unchanged.
+func _apply_theme(t: Theme) -> void:
+	theme = t
+	if t.has_color(&"background", &"CreditsColors"):
+		$Background.color = t.get_color(&"background", &"CreditsColors")
+	if t.has_color(&"letterbox", &"CreditsColors"):
+		letterbox_top.color = t.get_color(&"letterbox", &"CreditsColors")
+		letterbox_bottom.color = letterbox_top.color
+	if t.has_font(&"font", &"TitleLabel"):
+		title_label.add_theme_font_override("font", t.get_font(&"font", &"TitleLabel"))
+	title_label.add_theme_constant_override("outline_size", 8)
 
 
 func _play_cinematic() -> void:
