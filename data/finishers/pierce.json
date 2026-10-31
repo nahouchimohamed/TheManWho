@@ -1,0 +1,16 @@
+{
+	"enabled": true,
+	"name": "Pierce",
+	"kinds": ["flyer"],
+	"weapon": "katana",
+	"order": 10,
+	"clip": "f_pierce",
+	"time": 0.94,
+	"hit": 0.34,
+	"fx": "line",
+	"react": "fall",
+	"zoom": 1.14,
+	"shake": 1.5,
+	"stop": 0.14,
+	"path": [[0.24, -68, 0], [0.34, -52, 0], [0.94, -52, 0]]
+}

@@ -1,0 +1,10 @@
+{
+	"enabled": true,
+	"name": "Bow",
+	"order": 2,
+	"color": "#a8e89a",
+	"prefix": "bw_",
+	"combo": [],
+	"ranged": {"arrows": 6, "damage": [8, 24], "posture": [8, 26], "speed": [620, 1100], "min_draw": 0.16, "full_draw": 0.55},
+	"note": "Hold to draw, aim with WASD. Melee hits refill arrows."
+}

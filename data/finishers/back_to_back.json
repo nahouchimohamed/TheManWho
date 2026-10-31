@@ -1,0 +1,16 @@
+{
+	"enabled": true,
+	"name": "Back to back",
+	"kinds": ["boss"],
+	"weapon": "katana",
+	"order": 5,
+	"clip": "f_reverse",
+	"time": 1.14,
+	"hit": 0.52,
+	"fx": "burst",
+	"react": "fall",
+	"zoom": 1.2,
+	"shake": 2.6,
+	"stop": 0.2,
+	"path": [[0.18, -58, 0], [0.34, 46, 0], [1.14, 46, 0]]
+}

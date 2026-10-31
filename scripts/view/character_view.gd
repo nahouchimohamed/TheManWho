@@ -52,6 +52,11 @@ func is_playing() -> bool:
 	return false
 
 
+## Whether this art can draw `anim`; gameplay falls back to a basic one if not.
+func has_anim(anim: String) -> bool:
+	return anim in ANIMS["player"]
+
+
 ## Default reaction to gameplay cues: a readable tint. Art may override.
 func cue(name: StringName, amount: float = 1.0) -> void:
 	match name:

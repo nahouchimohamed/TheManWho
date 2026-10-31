@@ -1,0 +1,16 @@
+{
+	"enabled": true,
+	"name": "Heavy cut",
+	"kinds": ["boss"],
+	"weapon": "katana",
+	"order": 4,
+	"clip": "f_sever",
+	"time": 1.44,
+	"hit": 0.68,
+	"fx": "vertical",
+	"react": "fall",
+	"zoom": 1.26,
+	"shake": 3.0,
+	"stop": 0.24,
+	"path": [[0.5, -62, 0], [0.69, -42, 0], [1.44, -42, 0]]
+}

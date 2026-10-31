@@ -91,6 +91,17 @@ func _smoke() -> void:
 func _draw() -> void:
 	var u := clampf(_t / LIFE, 0.0, 1.0)
 	match kind:
+		"swap":  # a weapon change: a quick closing ring of its colour
+			draw_arc(Vector2.ZERO, 62.0 * (1.0 - u) + 6.0, u * 5.0, u * 5.0 + TAU * 0.8, 32, Color(color, 1.0 - u), 5.0 * (1.0 - u) + 1.0, true)
+		"spark":  # a normal hit: a hard white star and a few streaks thrown onward
+			var k := clampf(_t / 0.16, 0.0, 1.0)
+			if k < 1.0:
+				draw_circle(Vector2.ZERO, 13.0 * (1.0 - k), Color(1, 1, 1, 1.0 - k))
+			for i in 7:
+				var a := (i - 3) * 0.34 + (PI if dir < 0.0 else 0.0)
+				var d := Vector2.from_angle(a)
+				_cut(d * (6.0 + u * 30.0), d * (30.0 + u * (70.0 + (i % 3) * 26.0)), 2.6)
+			_cut(Vector2(-4 * dir, -30), Vector2(4 * dir, 30), 3.5)
 		"cross":
 			_cut(Vector2(-58 * dir, -52), Vector2(58 * dir, 40), 8.0)
 			_cut(Vector2(-58 * dir, 40), Vector2(58 * dir, -52), 8.0, 0.07)

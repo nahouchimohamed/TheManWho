@@ -1,0 +1,16 @@
+{
+	"enabled": true,
+	"name": "Low drive",
+	"kinds": ["crawler"],
+	"weapon": "katana",
+	"order": 8,
+	"clip": "f_drive",
+	"time": 0.94,
+	"hit": 0.4,
+	"fx": "burst",
+	"react": "slam",
+	"zoom": 1.14,
+	"shake": 1.8,
+	"stop": 0.1,
+	"path": [[0.14, -62, 0], [0.42, -26, 0], [0.94, -26, 0]]
+}

@@ -1,0 +1,14 @@
+{
+	"enabled": true,
+	"name": "Katana",
+	"order": 0,
+	"color": "#cfe4ff",
+	"prefix": "",
+	"combo": ["katana_1", "katana_2", "katana_3"],
+	"up": "katana_up",
+	"down": "katana_down",
+	"dash": "katana_dash",
+	"counter": "katana_counter",
+	"sheathe": true,
+	"note": "Balanced. Parry, then strike for a counter."
+}

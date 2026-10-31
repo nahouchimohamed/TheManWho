@@ -1,0 +1,16 @@
+{
+	"enabled": true,
+	"name": "Run through",
+	"kinds": ["boss"],
+	"weapon": "katana",
+	"order": 3,
+	"clip": "f_thrust",
+	"time": 1.14,
+	"hit": 0.34,
+	"fx": "burst",
+	"react": "fall",
+	"zoom": 1.24,
+	"shake": 2.6,
+	"stop": 0.22,
+	"path": [[0.24, -80, 0], [0.34, -48, 0], [0.74, -48, 0], [1.14, -66, 0]]
+}

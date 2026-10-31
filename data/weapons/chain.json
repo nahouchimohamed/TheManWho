@@ -1,0 +1,11 @@
+{
+	"enabled": true,
+	"name": "Chain Sickle",
+	"order": 3,
+	"color": "#c79bff",
+	"prefix": "ch_",
+	"combo": ["chain_1", "chain_2", "chain_3"],
+	"up": "chain_up",
+	"down": "chain_down",
+	"note": "Third cut throws: pulls the small to you, you to the big."
+}

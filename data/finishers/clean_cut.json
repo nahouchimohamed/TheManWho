@@ -1,0 +1,16 @@
+{
+	"enabled": true,
+	"name": "Clean cut",
+	"kinds": ["flyer"],
+	"weapon": "katana",
+	"order": 9,
+	"clip": "f_flick",
+	"time": 0.94,
+	"hit": 0.33,
+	"fx": "horizontal",
+	"react": "fall",
+	"zoom": 1.14,
+	"shake": 1.4,
+	"stop": 0.12,
+	"path": [[0.2, -54, 0], [0.34, -44, 0], [0.94, -44, 0]]
+}

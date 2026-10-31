@@ -1,0 +1,20 @@
+{
+	"enabled": true,
+	"clip": "k_counter",
+	"length": 0.46,
+	"active": [0.1, 0.2],
+	"cancel": 0.3,
+	"damage": 30,
+	"posture": 42,
+	"box": [118, 76],
+	"offset": [54, -34],
+	"knock": [380, -140],
+	"recoil": 70,
+	"stop": 0.15,
+	"shake": 2.4,
+	"lunge": [420, 0.04, 0.14],
+	"fx": "spark",
+	"color": "#ffd98a",
+	"sound": "swing",
+	"pitch": 0.75
+}

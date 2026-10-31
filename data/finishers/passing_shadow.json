@@ -1,0 +1,16 @@
+{
+	"enabled": true,
+	"name": "Passing shadow",
+	"kinds": ["shade"],
+	"weapon": "katana",
+	"order": 2,
+	"clip": "f_pass",
+	"time": 1.04,
+	"hit": 0.5,
+	"fx": "line",
+	"react": "fall",
+	"zoom": 1.1,
+	"shake": 2.2,
+	"stop": 0.16,
+	"path": [[0.16, -70, 0], [0.26, 66, 0], [1.04, 74, 0]]
+}
