@@ -13,6 +13,15 @@ const INPUT_BUFFER := 0.2
 const COUNTER_WINDOW := 0.45   # after a parry, a strike becomes the counter
 const DASH_STRIKE_WINDOW := 0.12
 const CHARGE_TIME := 0.32      # hold strike this long for the charged blow
+const DASH_BUFFER := 0.15
+const PARRY_REPEAT := 0.5      # parrying again this soon after a miss gets a shorter window
+const PARRY_SHRINK := [1.0, 0.55, 0.28]
+const KNOCK_TIME := 0.12       # a hit carries him before his feet grip again
+const MERCY_TIME := 0.6        # nothing more lands just after a hit
+const RUN_BRAKE := 1300.0      # letting go slides into the stopping animation
+const REACH := Vector2(130, 90)  # how near a broken enemy must be for a deathblow
+const SWAP_FLOW_EVERY := 0.6
+const ARROW_REGEN := 2.5       # seconds per arrow, up to two
 const COYOTE_TIME := 0.12
 const JUMP_BUFFER := 0.12
 const ACCEL := 2100.0
@@ -37,8 +46,8 @@ const POWER_PARRY := 18.0
 const POWER_DEATHBLOW := 30.0
 const SCYTHE_TIME := 12.0
 const TRANSFORM_TIME := 1.2
-## Seconds without a new action before he puts the katana away.
-const SHEATHE_AFTER := 0.3
+## Seconds standing with the blade out before he puts the katana away.
+const SHEATHE_AFTER := 1.4
 
 signal hit_landed(at: Vector2, dir: Vector2, stop: float, shake: float)
 signal weapon_changed(id: String)
@@ -101,6 +110,17 @@ var _was_running := false
 var _last_facing := 1
 var _squash_now := Vector2.ONE
 var _fall_speed := 0.0
+var _dash_buffer := 0.0
+var _parry_length := DEFLECT_WINDOW
+var _parry_streak := 0
+var _parry_again := 0.0
+var _knock_left := 0.0
+var _mercy := 0.0
+var _broken: Array = []           # enemies whose posture is broken
+var _pending_weapon := ""         # chosen while busy: taken as soon as possible
+var _flow_cd := 0.0
+var _arrow_wait := 0.0
+var _loosing := false
 
 ## Art for the player (see CharacterView).
 var sprite: CharacterView
@@ -167,6 +187,16 @@ func _physics_process(delta: float) -> void:
 	_combo_left = maxf(0.0, _combo_left - delta)
 	_counter_left = maxf(0.0, _counter_left - delta)
 	_dash_strike_left = maxf(0.0, _dash_strike_left - delta)
+	_dash_buffer = maxf(0.0, _dash_buffer - delta)
+	_parry_again = maxf(0.0, _parry_again - delta)
+	_knock_left = maxf(0.0, _knock_left - delta)
+	_flow_cd = maxf(0.0, _flow_cd - delta)
+	if _mercy > 0.0:
+		_mercy = maxf(0.0, _mercy - delta)
+		sprite.modulate.a = 1.0 if _mercy <= 0.0 or fmod(_mercy, 0.14) > 0.06 else 0.35
+	_tick_arrows(delta)
+	if _pending_weapon != "":
+		set_weapon(_pending_weapon)
 	_tick_sheathe(delta)
 	for a in _abilities:
 		a.tick(self, delta)
@@ -211,12 +241,15 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_state_timer -= delta
+	_pick_target()
 	_update_deathblow_prompt()
 
 	if Input.is_action_just_pressed("dash"):
+		_dash_buffer = DASH_BUFFER
+	if _dash_buffer > 0.0:
 		_try_dash()
-	for a in _abilities:
-		if Input.is_action_just_pressed(a.action):
+	for a in _abilities:  # held ones start as soon as he is free
+		if Input.is_action_just_pressed(a.action) or (a.hold and Input.is_action_pressed(a.action)):
 			_try_ability(a)
 
 	match state:
@@ -290,7 +323,7 @@ func _apply_move_accel(delta: float, dir: float) -> void:
 		velocity.x = move_toward(velocity.x, dir * move_speed, rate * delta)
 		facing = 1 if dir > 0.0 else -1
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, FRICTION * delta)
+		velocity.x = move_toward(velocity.x, 0.0, (RUN_BRAKE if is_on_floor() else FRICTION) * delta)
 
 
 func _try_jump() -> bool:
@@ -324,7 +357,8 @@ func _try_air_jump() -> bool:
 # --- Shadow dash ----------------------------------------------------------------
 
 func _try_dash() -> void:
-	if not state in [State.IDLE, State.ATTACK, State.DEFLECT, State.AIM] or _dash_cd > 0.0:
+	var from_shot := state == State.HURT and _loosing
+	if not (from_shot or state in [State.IDLE, State.ATTACK, State.DEFLECT, State.AIM]) or _dash_cd > 0.0:
 		return
 	if not is_on_floor():
 		if not _air_dash:
@@ -333,6 +367,7 @@ func _try_dash() -> void:
 	var dir := Input.get_axis("move_left", "move_right")
 	if dir != 0.0:
 		facing = 1 if dir > 0.0 else -1
+	_dash_buffer = 0.0
 	state = State.DASH
 	_state_timer = DASH_TIME
 	_dash_cd = DASH_COOLDOWN
@@ -354,6 +389,11 @@ func _process_dash(delta: float) -> void:
 		_ghost_left = GHOST_EVERY
 		_ghost()
 		_puff_shadow(global_position + Vector2(-facing * 14, -34), 5, Vector2(-facing, 0))
+	if _jump_buffer > 0.0 and (is_on_floor() or _coyote > 0.0 or _air_jumps > 0):
+		state = State.IDLE  # a jump breaks out of the dash
+		velocity.x = facing * move_speed
+		_try_jump()
+		return
 	if _state_timer <= 0.0:
 		velocity.x = facing * move_speed
 		state = State.IDLE
@@ -453,6 +493,7 @@ func _try_grab() -> bool:
 	_air_jumps = 1
 	_air_dash = true
 	_jump_buffer = 0.0
+	_charge = -1.0
 	sprite.play("hang", true)
 	SFX.play("land", 1.3)
 	return true
@@ -485,6 +526,11 @@ func _process_climb() -> void:
 ## Called by a level when it moves him (after falling into thorns).
 func reset_moves() -> void:
 	_stop_ability()
+	_pending_weapon = ""
+	_dash_buffer = 0.0
+	_mercy = 0.0
+	_knock_left = 0.0
+	sprite.modulate.a = 1.0
 	_queued = false
 	_charge = -1.0
 	if not is_dead:
@@ -503,8 +549,6 @@ func _play_locomotion_anim(dir: float) -> void:
 	var now := String(sprite.animation)
 	if still and sprite.is_playing() and (now == "sheathe" or now.ends_with("land") or now.ends_with("run_stop")):
 		return
-	if still and _sheathe_in > 0.0:
-		return
 	if not on_floor:
 		if now.ends_with("double_jump") and sprite.is_playing():
 			return
@@ -519,6 +563,7 @@ func _play_locomotion_anim(dir: float) -> void:
 	if moving:
 		if turned and was:
 			_play_once("turn")
+			_squash_now = Vector2(0.5, 1.05)  # edge-on for an instant: reads as turning
 		elif not was and not now.ends_with("turn"):
 			_play_once("run_start")
 		elif (now.ends_with("turn") or now.ends_with("run_start")) and sprite.is_playing():
@@ -578,13 +623,18 @@ func current_weapon() -> Dictionary:
 func set_weapon(id: String) -> void:
 	if id == weapon or scythe_left > 0.0 or not MoveLib.enabled("weapons", id):
 		return
-	if not state in [State.IDLE, State.ATTACK, State.AIM]:
+	var cutting := state == State.ATTACK
+	var early := cutting and float(_move["length"]) - _state_timer < float(_move.get("cancel", 0.0))
+	if early or not state in [State.IDLE, State.ATTACK, State.AIM]:
+		_pending_weapon = id
 		return
-	var mid_cut := state == State.ATTACK and float(_move.get("length", 0.0)) - _state_timer >= float(_move["active"][0])
+	_pending_weapon = ""
+	var mid_cut := cutting and _flow_cd <= 0.0
+	if cutting and not mid_cut:
+		_pending_weapon = id  # too soon to flow again: let the cut finish
+		return
 	_last_weapon = weapon
 	weapon = id
-	_combo = 0
-	_combo_left = 0.0
 	_sheathe_in = 0.0
 	_charge = -1.0
 	_queued = false
@@ -594,7 +644,9 @@ func set_weapon(id: String) -> void:
 	weapon_changed.emit(id)
 	if current_weapon().has("ranged"):
 		arrows_changed.emit(arrows, int(current_weapon()["ranged"]["arrows"]))
-	if mid_cut:  # swapping inside a combo: the new weapon's first blow flows out of the old
+	if mid_cut:  # swapping inside a combo: the new weapon carries the combo on
+		_flow_cd = SWAP_FLOW_EVERY
+		_combo_left = 0.45
 		_start_attack()
 	else:
 		sprite.play(_art("idle"), true)
@@ -602,6 +654,7 @@ func set_weapon(id: String) -> void:
 
 ## Tap swap: the weapon before this one, or the next on the wheel.
 func swap_back() -> void:
+	_pending_weapon = ""
 	var ids := MoveLib.wheel().map(func (w): return w["id"])
 	if ids.is_empty():
 		return
@@ -661,7 +714,7 @@ func _start_move(m: Dictionary) -> void:
 	_queued = false
 	_counter_left = 0.0
 	_dash_strike_left = 0.0
-	_sheathe_in = 0.0
+	_draw_blade()
 	_hit_list.clear()
 	sprite.flip_h = facing < 0
 	var clip := str(m["clip"])
@@ -671,7 +724,7 @@ func _start_move(m: Dictionary) -> void:
 		var half := Vector2(float(m["box"][0]), float(m["box"][1])) * 0.5
 		var up := absf(reach.y) > absf(reach.x)
 		var tip := reach + (Vector2(0, -half.y + 14.0) if up else Vector2(half.x - 14.0, 0))
-		_throw_chain(Vector2(14, -62) if up else Vector2(26, -44), tip, float(m["active"][0]) - 0.04, float(m["active"][1]) - float(m["active"][0]))
+		_throw_chain(Vector2(14, -84) if up else Vector2(44, -62), tip, float(m["active"][0]) - 0.04, float(m["active"][1]) - float(m["active"][0]))
 	SFX.play(str(m.get("sound", "swing")), float(m.get("pitch", 1.0)) * randf_range(0.94, 1.06))
 
 
@@ -783,7 +836,9 @@ func _process_attack(delta: float) -> void:
 	var lunge: Array = _move.get("lunge", [0, 0, 0])
 	if not is_on_floor():
 		if not _bouncing:
+			var keep := facing  # steer, but the cut stays aimed where it started
 			_apply_move_accel(delta, Input.get_axis("move_left", "move_right"))
+			facing = keep
 		if _move.get("hang", false):
 			velocity.y = minf(velocity.y, 60.0)  # the spin hangs in the air
 	elif float(lunge[0]) != 0.0 and elapsed >= float(lunge[1]) and elapsed <= float(lunge[2]):
@@ -799,8 +854,10 @@ func _process_attack(delta: float) -> void:
 		return
 	if Input.is_action_just_pressed("attack") and elapsed > 0.03:
 		_queued = true
-	if Input.is_action_just_pressed("deflect") and (elapsed < from or elapsed >= cancel):
-		_charge = -1.0
+	# Parry breaks off any part of a cut but the blow itself; pressed during the blow,
+	# it comes out the moment the blow is over.
+	if (elapsed < from or elapsed > to) and (_buffer == Buffered.DEFLECT or Input.is_action_just_pressed("deflect")):
+		_buffer = Buffered.NONE
 		_start_deflect()
 		return
 	if elapsed >= cancel:
@@ -894,6 +951,7 @@ func _loose(bow: Dictionary) -> void:
 	elif is_on_floor():
 		velocity.x = -facing * 60.0 * (0.5 + u)
 	state = State.HURT  # a short follow-through, holding the pose
+	_loosing = true
 	_state_timer = 0.14
 
 
@@ -910,6 +968,24 @@ func arrow_hit(foe: Combatant, arrow: Node, at: Vector2) -> void:
 	_gain_power(POWER_HIT * 0.6)
 
 
+## An empty quiver slowly finds two arrows again.
+func _tick_arrows(delta: float) -> void:
+	if arrows >= 2:
+		_arrow_wait = 0.0
+		return
+	_arrow_wait += delta
+	if _arrow_wait >= ARROW_REGEN:
+		_arrow_wait = 0.0
+		_add_arrow()
+
+
+## Rest: a full quiver.
+func refill() -> void:
+	var most := int(MoveLib.weapon("bow").get("ranged", {}).get("arrows", 6))
+	arrows = most
+	arrows_changed.emit(arrows, most)
+
+
 func _add_arrow() -> void:
 	var most := int(MoveLib.weapon("bow").get("ranged", {}).get("arrows", 6))
 	if arrows < most:
@@ -919,6 +995,10 @@ func _add_arrow() -> void:
 
 func _process_deflect(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, 0.0, FRICTION * 3.0 * delta)
+	if _jump_buffer > 0.0 and (is_on_floor() or _coyote > 0.0):
+		state = State.IDLE
+		_try_jump()
+		return
 	# No automatic spark — only on successful parry via _parry_success_flash
 	if _state_timer <= 0.0:
 		if _parry_success_flash <= 0.0:
@@ -932,9 +1012,11 @@ func _process_deflect(delta: float) -> void:
 
 
 func _process_hurt(delta: float) -> void:
-	velocity.x = move_toward(velocity.x, 0.0, FRICTION * 2.0 * delta)
+	if _knock_left <= 0.0:
+		velocity.x = move_toward(velocity.x, 0.0, FRICTION * delta)
 	if _state_timer <= 0.0:
 		state = State.IDLE
+		_loosing = false
 		_consume_buffer()
 
 
@@ -965,14 +1047,20 @@ func _sheathe() -> void:
 
 
 func _tick_sheathe(delta: float) -> void:
-	if _sheathe_in <= 0.0:
+	if _sheathe_in <= 0.0 or state != State.IDLE:
 		return
-	if state != State.IDLE or scythe_left > 0.0:
+	if scythe_left > 0.0 or weapon != "katana":
 		_sheathe_in = 0.0
 		return
 	_sheathe_in -= delta
 	if _sheathe_in <= 0.0 and is_on_floor() and absf(velocity.x) < 40.0:
 		_sheathe()
+
+
+## The katana is out (it stays out until he has been at ease a while).
+func _draw_blade() -> void:
+	if current_weapon().get("sheathe", false):
+		_sheathe_in = SHEATHE_AFTER
 
 
 ## Moves him along the finisher's path, never into a wall.
@@ -1040,11 +1128,17 @@ func _react(foe: Combatant, how: String) -> void:
 func _start_deflect() -> void:
 	state = State.DEFLECT
 	_state_timer = DEFLECT_WINDOW
+	_charge = -1.0
+	_parry_streak = mini(_parry_streak + 1, PARRY_SHRINK.size() - 1) if _parry_again > 0.0 else 0
+	_parry_length = DEFLECT_WINDOW * float(PARRY_SHRINK[_parry_streak])
+	_parry_again = PARRY_REPEAT
+	_draw_blade()
 	spark.visible = false
 	sprite.play(_art("parry"), true)
 
 
 func _start_deathblow() -> void:
+	_charge = -1.0
 	if not is_instance_valid(_deathblow_target):
 		return
 	face_toward(_deathblow_target.global_position.x)
@@ -1066,7 +1160,7 @@ func _start_deathblow() -> void:
 	sprite.play(clip if sprite.has_anim(clip) else "deathblow", true)
 	if clip == "ch_finisher":
 		var gap := absf(_deathblow_end.x - global_position.x)
-		_throw_chain(Vector2(26, -44), Vector2(maxf(gap, 80.0), -40), 0.22, 0.14)
+		_throw_chain(Vector2(44, -62), Vector2(maxf(gap, 80.0), -40), 0.22, 0.14)
 	SFX.play("deathblow")
 	requested_deathblow.emit()
 
@@ -1083,6 +1177,8 @@ func _gain_power(amount: float) -> void:
 ## The animation name for his current weapon.
 func _art(anim: String) -> String:
 	var prefix := str(current_weapon().get("prefix", ""))
+	if prefix == "" and _sheathe_in > 0.0:
+		prefix = "kd_"
 	return prefix + anim if prefix != "" and sprite.has_anim(prefix + anim) else anim
 
 
@@ -1124,7 +1220,7 @@ func heal(amount: float) -> void:
 
 
 func is_deflecting() -> bool:
-	return state == State.DEFLECT and _state_timer > 0.0
+	return state == State.DEFLECT and _state_timer > 0.0 and DEFLECT_WINDOW - _state_timer <= _parry_length
 
 
 func is_performing_deathblow() -> bool:
@@ -1148,29 +1244,57 @@ func receive_enemy_attack(attacker: Combatant, damage: float, posture_on_hit: fl
 		SFX.play("parry", randf_range(0.98, 1.08))
 		return {"deflected": true, "killed": false}
 
+	if _mercy > 0.0:
+		return {"deflected": false, "killed": false, "dodged": true}
 	take_damage(damage, posture_on_hit if not is_posture_broken else posture_on_hit * 0.5)
 	state = State.HURT
-	_state_timer = HURT_LOCK
+	_loosing = false
+	if not (is_posture_broken and _state_timer > HURT_LOCK):
+		_state_timer = HURT_LOCK
+	_mercy = MERCY_TIME
+	_draw_blade()
 	_stop_ability()
 	_charge = -1.0
 	_queued = false
 	_play_anim("hurt")
 	SFX.play("hit", randf_range(0.9, 1.05))
-	velocity.x = -facing * 140.0
+	var away := signf(global_position.x - attacker.global_position.x)
+	velocity = Vector2((away if away != 0.0 else float(-facing)) * 240.0, -120.0)
+	_knock_left = KNOCK_TIME
 	spark.visible = false
 	return {"deflected": false, "killed": is_dead}
 
 
 func set_deathblow_target(target: Combatant) -> void:
-	_deathblow_target = target
-	can_deathblow = target != null and is_instance_valid(target) and target.is_posture_broken and not target.is_dead
-	deathblow_ready_changed.emit(can_deathblow)
+	if target != null and not target in _broken:
+		_broken.append(target)
+	_pick_target()
 
 
+## An enemy recovered or died: the others still count.
 func clear_deathblow_target() -> void:
-	_deathblow_target = null
-	can_deathblow = false
-	deathblow_ready_changed.emit(false)
+	_pick_target()
+
+
+func _in_reach(foe: Combatant) -> bool:
+	var gap := foe.global_position - global_position
+	if absf(gap.x) > REACH.x or absf(gap.y) > REACH.y:
+		return false
+	return _ray(global_position + Vector2(0, -30), foe.global_position + Vector2(0, -20)).is_empty()
+
+
+func _pick_target() -> void:
+	if state == State.DEATHBLOW:
+		return
+	_broken = _broken.filter(func (f): return is_instance_valid(f) and not f.is_queued_for_deletion() and f.is_posture_broken and not f.is_dead)
+	var best: Combatant = null
+	for foe: Combatant in _broken:
+		if _in_reach(foe) and (best == null or global_position.distance_squared_to(foe.global_position) < global_position.distance_squared_to(best.global_position)):
+			best = foe
+	_deathblow_target = best
+	if can_deathblow != (best != null):
+		can_deathblow = best != null
+		deathblow_ready_changed.emit(can_deathblow)
 
 
 func _update_deathblow_prompt() -> void:

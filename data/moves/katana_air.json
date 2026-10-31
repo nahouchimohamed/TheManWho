@@ -1,0 +1,20 @@
+{
+	"enabled": true,
+	"clip": "k_air",
+	"length": 0.36,
+	"active": [0.09, 0.2],
+	"cancel": 0.21,
+	"damage": 14,
+	"posture": 20,
+	"box": [80, 66],
+	"offset": [38, -32],
+	"knock": [170, -60],
+	"recoil": 0,
+	"stop": 0.055,
+	"shake": 0.8,
+	"lunge": [0, 0.0, 0.0],
+	"fx": "spark",
+	"color": "#e0f0ff",
+	"sound": "swing",
+	"pitch": 1.05
+}

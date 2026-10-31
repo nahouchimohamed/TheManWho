@@ -45,6 +45,18 @@ const HERO := {"idle": [48, 16.8, true], "walk": [24, 24.0, true], "run": [16, 3
 	"climb": [15, 48.0, false],
 	"transform": [59, 48.0, false],
 	"drain": [126, 48.0, false],
+	"k_air": [18, 48.0, false],
+	"kd_idle": [20, 12.5, true],
+	"kd_run": [16, 33.1, true],
+	"kd_fall": [8, 12.0, true],
+	"kd_dash": [4, 24.0, true],
+	"kd_jump": [15, 48.0, false],
+	"kd_apex": [13, 48.0, false],
+	"kd_land": [11, 48.0, false],
+	"kd_run_start": [7, 48.0, false],
+	"kd_run_stop": [12, 48.0, false],
+	"kd_turn": [7, 48.0, false],
+	"kd_double_jump": [17, 48.0, false],
 	"apex": [13, 48.0, false],
 	"land": [11, 48.0, false],
 	"run_start": [7, 48.0, false],
@@ -184,7 +196,7 @@ static func _comes_from(clip: String) -> String:
 	if clip.begins_with("s_"):
 		return "s_idle"
 	var pre := ""
-	for p in ["sp_", "bw_", "ch_"]:
+	for p in ["sp_", "bw_", "ch_", "kd_"]:
 		if clip.begins_with(p):
 			pre = p
 	var base := clip.substr(pre.length())
@@ -194,7 +206,7 @@ static func _comes_from(clip: String) -> String:
 func _render(rig: Node2D, clip: String, spec: Array, file: String) -> void:
 	var real := "swing" if clip == "swing_b" else clip
 	var speed := {"walk": Vector2(90, 0), "run": Vector2(250, 0), "jump": Vector2(0, -300), "fall": Vector2(0, 300), "dash": Vector2(600, 0), "double_jump": Vector2(0, -300), "s_run": Vector2(250, 0), "s_jump": Vector2(0, -300), "s_fall": Vector2(0, 300), "s_dash": Vector2(600, 0)}
-	var base := clip.substr(3) if clip.substr(0, 3) in ["sp_", "bw_", "ch_"] else clip
+	var base := clip.substr(3) if clip.substr(0, 3) in ["sp_", "bw_", "ch_", "kd_"] else clip
 	rig.body_velocity = speed.get(base, speed.get({"apex": "fall", "run_start": "run", "k_dash": "dash"}.get(base, ""), Vector2.ZERO))
 	var frames: int = spec[0]
 	var fps: float = spec[1]

@@ -451,21 +451,21 @@
    "loop": false,
    "frame": {
     "right": [
-     94,
+     89,
      143
     ],
     "left": [
-     94,
+     89,
      143
     ]
    },
    "anchor": {
     "right": [
-     45.5,
+     47.5,
      139.0
     ],
     "left": [
-     48.5,
+     41.5,
      139.0
     ]
    }
@@ -893,21 +893,21 @@
    "loop": false,
    "frame": {
     "right": [
-     108,
+     102,
      143
     ],
     "left": [
-     108,
+     102,
      143
     ]
    },
    "anchor": {
     "right": [
-     45.5,
+     47.5,
      139.0
     ],
     "left": [
-     62.5,
+     54.5,
      139.0
     ]
    }
@@ -1719,6 +1719,32 @@
     ]
    }
   },
+  "k_air": {
+   "frames": 18,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     182,
+     201
+    ],
+    "left": [
+     182,
+     201
+    ]
+   },
+   "anchor": {
+    "right": [
+     71.5,
+     193.0
+    ],
+    "left": [
+     110.5,
+     193.0
+    ]
+   }
+  },
   "k_counter": {
    "frames": 23,
    "columns": 8,
@@ -1778,22 +1804,22 @@
    "loop": false,
    "frame": {
     "right": [
-     128,
-     187
+     127,
+     191
     ],
     "left": [
-     128,
-     187
+     127,
+     191
     ]
    },
    "anchor": {
     "right": [
      20.5,
-     166.0
+     175.0
     ],
     "left": [
-     107.5,
-     166.0
+     106.5,
+     175.0
     ]
    }
   },
@@ -1820,6 +1846,292 @@
     "left": [
      100.5,
      217.0
+    ]
+   }
+  },
+  "kd_apex": {
+   "frames": 13,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     125,
+     138
+    ],
+    "left": [
+     125,
+     138
+    ]
+   },
+   "anchor": {
+    "right": [
+     43.5,
+     143.0
+    ],
+    "left": [
+     81.5,
+     143.0
+    ]
+   }
+  },
+  "kd_dash": {
+   "frames": 4,
+   "columns": 4,
+   "fps": 24,
+   "loop": true,
+   "frame": {
+    "right": [
+     130,
+     119
+    ],
+    "left": [
+     130,
+     119
+    ]
+   },
+   "anchor": {
+    "right": [
+     77.5,
+     110.0
+    ],
+    "left": [
+     52.5,
+     110.0
+    ]
+   }
+  },
+  "kd_double_jump": {
+   "frames": 17,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     210,
+     196
+    ],
+    "left": [
+     210,
+     196
+    ]
+   },
+   "anchor": {
+    "right": [
+     104.5,
+     175.0
+    ],
+    "left": [
+     105.5,
+     175.0
+    ]
+   }
+  },
+  "kd_fall": {
+   "frames": 8,
+   "columns": 8,
+   "fps": 12,
+   "loop": true,
+   "frame": {
+    "right": [
+     125,
+     144
+    ],
+    "left": [
+     125,
+     144
+    ]
+   },
+   "anchor": {
+    "right": [
+     43.5,
+     143.0
+    ],
+    "left": [
+     81.5,
+     143.0
+    ]
+   }
+  },
+  "kd_idle": {
+   "frames": 20,
+   "columns": 8,
+   "fps": 12.5,
+   "loop": true,
+   "frame": {
+    "right": [
+     113,
+     147
+    ],
+    "left": [
+     113,
+     147
+    ]
+   },
+   "anchor": {
+    "right": [
+     30.5,
+     144.0
+    ],
+    "left": [
+     82.5,
+     144.0
+    ]
+   }
+  },
+  "kd_jump": {
+   "frames": 15,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     126,
+     147
+    ],
+    "left": [
+     126,
+     147
+    ]
+   },
+   "anchor": {
+    "right": [
+     44.5,
+     143.0
+    ],
+    "left": [
+     81.5,
+     143.0
+    ]
+   }
+  },
+  "kd_land": {
+   "frames": 11,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     130,
+     147
+    ],
+    "left": [
+     130,
+     147
+    ]
+   },
+   "anchor": {
+    "right": [
+     48.5,
+     143.0
+    ],
+    "left": [
+     81.5,
+     143.0
+    ]
+   }
+  },
+  "kd_run": {
+   "frames": 16,
+   "columns": 8,
+   "fps": 33.1,
+   "loop": true,
+   "frame": {
+    "right": [
+     128,
+     144
+    ],
+    "left": [
+     128,
+     144
+    ]
+   },
+   "anchor": {
+    "right": [
+     85.5,
+     139.0
+    ],
+    "left": [
+     42.5,
+     139.0
+    ]
+   }
+  },
+  "kd_run_start": {
+   "frames": 7,
+   "columns": 7,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     133,
+     147
+    ],
+    "left": [
+     133,
+     147
+    ]
+   },
+   "anchor": {
+    "right": [
+     47.5,
+     143.0
+    ],
+    "left": [
+     85.5,
+     143.0
+    ]
+   }
+  },
+  "kd_run_stop": {
+   "frames": 12,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     172,
+     155
+    ],
+    "left": [
+     172,
+     155
+    ]
+   },
+   "anchor": {
+    "right": [
+     84.5,
+     143.0
+    ],
+    "left": [
+     87.5,
+     143.0
+    ]
+   }
+  },
+  "kd_turn": {
+   "frames": 7,
+   "columns": 7,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     178,
+     152
+    ],
+    "left": [
+     178,
+     152
+    ]
+   },
+   "anchor": {
+    "right": [
+     84.5,
+     145.0
+    ],
+    "left": [
+     93.5,
+     145.0
     ]
    }
   },
@@ -1908,21 +2220,21 @@
    "loop": false,
    "frame": {
     "right": [
-     105,
+     97,
      144
     ],
     "left": [
-     105,
+     97,
      144
     ]
    },
    "anchor": {
     "right": [
-     45.5,
+     48.5,
      140.0
     ],
     "left": [
-     59.5,
+     48.5,
      140.0
     ]
    }
@@ -2740,21 +3052,21 @@
    "loop": false,
    "frame": {
     "right": [
-     178,
+     172,
      144
     ],
     "left": [
-     178,
+     172,
      144
     ]
    },
    "anchor": {
     "right": [
-     45.5,
+     47.5,
      140.0
     ],
     "left": [
-     132.5,
+     124.5,
      140.0
     ]
    }
@@ -3057,6 +3369,16 @@
  },
  "sounds": {
   "sp_run": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    8,
+    "footstep"
+   ]
+  ],
+  "kd_run": [
    [
     0,
     "footstep"

@@ -83,7 +83,7 @@ func _is_scythe() -> bool:
 ## "sp_", "bw_", "ch_" or "" (katana). The scythe keeps its own "s_" test.
 func _weapon() -> String:
 	var clip := String(animation)
-	for pre in ["sp_", "bw_", "ch_"]:
+	for pre in ["sp_", "bw_", "ch_", "kd_"]:
 		if clip.begins_with(pre):
 			return pre
 	return ""
@@ -99,7 +99,7 @@ func _base_name() -> String:
 
 func is_drawn() -> bool:
 	var clip := String(animation)
-	if armed and (_weapon() != "" or clip.begins_with("k_")):
+	if armed and (_weapon() != "" or clip.begins_with("k_")):  # "kd_": drawn, moving about
 		return true
 	if clip == "sheathe":
 		return armed and _time < SHEATHED_AT
@@ -323,7 +323,7 @@ func _draw() -> void:
 		_blade_piece("hilt", at, held_sword, Vector2(1.25, 1.12))
 	elif armed and not scythe:
 		_blade_piece("sheath", mouth, sheath_deg, Vector2(1.15, 0.95 if moving or walking else 0.78))
-	if armed and (not drawn or _weapon() != "") and held_sword == 0.0:
+	if armed and (not drawn or _weapon() not in ["", "kd_"]) and held_sword == 0.0:
 		_blade_piece("hilt", mouth, sheath_deg + 180.0, Vector2(1.25, 1.12))
 
 	_leg("f", waist, Vector2.ZERO, Color.WHITE)
@@ -405,7 +405,7 @@ func _grip(waist: Vector2) -> Vector2:
 func _waist() -> Vector2:
 	var waist := WAIST + Vector2(p("hip_x"), p("hip_y")) * U
 	if _base_name() in ["run", "jump", "apex", "fall", "sit_tree", "dash", "double_jump", "hang", "climb", "spin", "down"] \
-			or animation in [&"f_plunge", &"f_drive", &"f_air"]:
+			or animation in [&"f_plunge", &"f_drive", &"f_air", &"k_down", &"k_air"]:
 		return waist
 	# Whatever is lowest (a boot, or a knee when kneeling) rests on the floor.
 	var lowest := -INF
@@ -438,11 +438,13 @@ static func _stride(u: float, table: Array = STRIDE) -> Vector2:
 
 ## How each extra weapon is held while moving about.
 const CARRY := {
+	"kd_": {"grip_x": 11.0, "grip_y": -12.0, "sword": 232.0, "two_hand": 1.0, "edge": 1.0},
 	"sp_": {"grip_x": 6.0, "grip_y": -12.0, "sword": 244.0, "two_hand": 1.0},
 	"bw_": {"grip_x": 9.0, "grip_y": -9.0, "sword": 292.0, "two_hand": 0.0},
 	"ch_": {"grip_x": 9.0, "grip_y": -10.0, "sword": 318.0, "two_hand": 0.0, "edge": -1.0},
 }
 const RUN_CARRY := {
+	"kd_": {"grip_x": -5.0, "grip_y": -6.0, "sword": 432.0, "two_hand": 0.0},
 	"sp_": {"grip_x": 2.0, "grip_y": -10.0, "sword": 262.0, "two_hand": 0.0},
 	"bw_": {"grip_x": 3.0, "grip_y": -8.0, "sword": 318.0, "two_hand": 0.0},
 	"ch_": {"grip_x": -3.0, "grip_y": -7.0, "sword": 404.0, "two_hand": 0.0},
@@ -619,7 +621,7 @@ func _add_moves(c: Dictionary, ready: Dictionary, k: Callable, move: Callable, s
 	c["run_start"] = move.call(0.12, [
 		[0.0, stand],
 		[0.05, {"th_f": -30.0, "sh_f": 56.0, "th_b": 30.0, "sh_b": 30.0, "torso": 30.0, "head": -16.0, "hip_y": 7.0, "hip_x": 3.0}, "out"],
-		[0.12, {"th_f": -52.0, "sh_f": 50.0, "th_b": 46.0, "sh_b": 36.0, "torso": 32.0, "head": -18.0, "hip_y": 4.0, "hip_x": 6.0}, "out"]])
+		[0.12, {"th_f": -34.0, "sh_f": 16.0, "th_b": 34.0, "sh_b": 30.0, "torso": 24.0, "head": -14.0, "hip_y": 2.0, "hip_x": 1.0}, "out"]])
 	c["run_stop"] = move.call(0.22, [
 		[0.0, {"th_f": -30.0, "sh_f": 20.0, "th_b": 30.0, "sh_b": 40.0, "torso": 8.0}],
 		[0.07, {"th_f": -50.0, "sh_f": 16.0, "th_b": 12.0, "sh_b": 58.0, "torso": -13.0, "head": 2.0, "hip_y": 8.0, "hip_x": -5.0}, "out"],
@@ -642,6 +644,8 @@ func _add_moves(c: Dictionary, ready: Dictionary, k: Callable, move: Callable, s
 		[0.26, k.call(40.0, 272.0, 27.0, -17.0, wide)], [0.42, ready]])
 	c["k_counter"] = move.call(0.46, [[0.0, ready], [0.08, k.call(20.0, 424.0, -10.0, -10.0, low.merged(up)), "out"], [0.16, k.call(6.0, 244.0, 26.0, -28.0, wide.merged(up)), "snap"],
 		[0.24, k.call(-12.0, 160.0, 12.0, -38.0, wide.merged(up)), "out"], [0.34, k.call(-12.0, 154.0, 10.0, -38.0, tall.merged(up))], [0.46, ready]])
+	c["k_air"] = move.call(0.36, [[0.0, ready.merged(tuck, true)], [0.08, k.call(-10.0, 122.0, -2.0, -34.0, tuck), "out"], [0.17, k.call(24.0, 322.0, 20.0, -12.0, tuck), "linear"],
+		[0.26, k.call(22.0, 352.0, 15.0, -7.0, tuck)], [0.36, ready.merged(tuck, true)]])
 	c["f_air"] = move.call(0.9, [[0.0, ready.merged(tuck, true)], [0.2, k.call(-22.0, 70.0, -8.0, -37.0, tuck), "out"], [0.34, k.call(44.0, 366.0, 16.0, -4.0, low), "snap"],
 		[0.66, k.call(46.0, 366.0, 16.0, -3.0, low)], [0.9, ready, "out"]])
 	c["f_counter"] = move.call(0.96, [[0.0, ready], [0.12, k.call(24.0, 430.0, -10.0, -8.0, low), "out"], [0.3, k.call(16.0, 262.0, 24.0, -24.0, wide.merged(up)), "snap"],
@@ -1084,7 +1088,7 @@ const TRAILS := {&"swing": Vector3(0.09, 0.21, 1), &"swing_b": Vector3(0.08, 0.1
 	&"s_swing1": Vector3(0.08, 0.22, 1), &"s_swing2": Vector3(0.08, 0.23, -1), &"s_swing3": Vector3(0.18, 0.34, 1), &"s_spin": Vector3(0.04, 0.38, 0),
 	&"s_finisher": Vector3(0.2, 0.4, 1),
 	&"k_3": Vector3(0.17, 0.3, 1), &"k_up": Vector3(0.06, 0.2, -1), &"k_down": Vector3(0.05, 0.14, 1), &"k_dash": Vector3(0.0, 0.12, 0),
-	&"k_counter": Vector3(0.08, 0.24, 0), &"f_air": Vector3(0.2, 0.36, 1), &"f_counter": Vector3(0.12, 0.46, 0),
+	&"k_counter": Vector3(0.08, 0.24, 0), &"k_air": Vector3(0.08, 0.22, 1), &"f_air": Vector3(0.2, 0.36, 1), &"f_counter": Vector3(0.12, 0.46, 0),
 	&"sp_2": Vector3(0.12, 0.3, 1), &"sp_up": Vector3(0.08, 0.16, 0), &"sp_finisher": Vector3(0.6, 0.78, 0),
 	&"ch_1": Vector3(0.07, 0.2, 1), &"ch_2": Vector3(0.11, 0.22, -1), &"ch_down": Vector3(0.07, 0.16, 1), &"ch_finisher": Vector3(0.46, 0.62, 0)}
 ## Weapon keys for carrying the scythe in the air.
@@ -1096,7 +1100,7 @@ const GLOVE_OFF := 0.66       # seconds into "drain" when the glove leaves the h
 const SHEATHED_AT := 0.44
 ## Somersaults: clip -> start and end of the turn.
 const SPINS := {&"double_jump": Vector2(0.0, 0.3), &"s_double_jump": Vector2(0.0, 0.3), &"s_spin": Vector2(0.05, 0.36),
-	&"sp_double_jump": Vector2(0.0, 0.3), &"bw_double_jump": Vector2(0.0, 0.3), &"ch_double_jump": Vector2(0.0, 0.3)}
+	&"sp_double_jump": Vector2(0.0, 0.3), &"bw_double_jump": Vector2(0.0, 0.3), &"ch_double_jump": Vector2(0.0, 0.3), &"kd_double_jump": Vector2(0.0, 0.3)}
 
 
 func _simulate(delta: float) -> void:

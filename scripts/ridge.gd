@@ -246,6 +246,7 @@ func _update_shrines() -> void:
 		resume_checkpoint = id
 		player.health = player.max_health
 		player.health_changed.emit(player.health, player.max_health)
+		player.refill()
 		level_art.event(&"shrine_rest", {"id": id})
 		level_art.event(&"checkpoint", {"id": id})
 		SFX.play("parry", 0.6)
