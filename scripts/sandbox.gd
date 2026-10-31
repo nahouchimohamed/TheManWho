@@ -6,12 +6,16 @@ extends "res://scripts/ridge.gd"
 ##
 ##   1 shade   2 crawler   3 flyer   4 boss      (appear in front of you)
 ##   B  break the nearest dummy's posture (then E)     T  fight back on/off
-##   R  scythe on / off      C  clear      Esc  menu
+##   R  scythe on / off      X  clear      Esc  menu
+##   V slow  P freeze  O step  H hitboxes  M moves on/off   (scripts/sandbox_tools.gd)
 
 const SANDBOX_PATH := "res://data/levels/sandbox.json"
 const KEYS := {KEY_1: "shade", KEY_2: "crawler", KEY_3: "flyer", KEY_4: "boss"}
-const HELP := "1 shade · 2 crawler · 3 flyer · 4 boss · B break · T fight back · C clear · R scythe · F drain · Esc menu"
+const HELP := "1-4 dummies · B break · T fight back · X clear · V slow · P freeze · O step · H hitboxes · M moves · Tab weapons · Esc menu"
 const RESPAWN_AFTER := 2.0
+const Tools := preload("res://scripts/sandbox_tools.gd")
+
+var tools: Node
 
 var fight_back := false
 var _cleared := 0       # times the yard was cleared; stops old dummies coming back
@@ -21,6 +25,9 @@ func _ready() -> void:
 	resume_checkpoint = ""
 	super._ready()
 	hud.set_hint(HELP)
+	tools = Tools.new()
+	tools.yard = self
+	add_child(tools)
 	for i in 3:  # something to hit straight away
 		spawn_dummy(["shade", "crawler", "flyer"][i], 460.0 + i * 170.0)
 
@@ -111,7 +118,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		break_nearest()
 	elif key == KEY_T:
 		set_fight_back(not fight_back)
-	elif key == KEY_C:
+	elif key == KEY_X:
 		clear_dummies()
 	elif key == KEY_ESCAPE:
 		GameState.go_to_title()

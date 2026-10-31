@@ -9,6 +9,9 @@
   {"id": "perch", "rect": [980, 300, 150, 28], "floating": true},
   {"id": "perch_high", "rect": [1220, 220, 150, 28], "floating": true}
  ],
+ "hazards": [
+  {"id": "pogo_thorns", "rect": [-220, 384, 240, 16]}
+ ],
  "walls": [
   {"id": "left", "rect": [-440, -700, 60, 1100]},
   {"id": "right", "rect": [1900, -700, 100, 1100]}

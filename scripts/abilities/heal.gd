@@ -21,7 +21,7 @@ func try_start(p: Node) -> bool:
 		return false
 	_done = 0.0
 	p.velocity = Vector2.ZERO
-	p.sprite.play("heal", true)
+	p.sprite.play("heal" if p.sprite.has_anim("heal") else "idle", true)
 	SFX.play("drain", 1.5)
 	_motes = CPUParticles2D.new()
 	_motes.amount = 26
@@ -50,7 +50,7 @@ func process(p: Node, delta: float) -> bool:
 		return true
 	p.spend_power(COST)
 	p.heal(HEALTH)
-	SlashFx.spawn(p, "ring", p.global_position + Vector2(0, -40), p.facing)
+	SlashFx.spawn(p, "swap", p.global_position + Vector2(0, -40), p.facing)
 	SFX.play("parry", 0.7)
 	stop(p)
 	return false

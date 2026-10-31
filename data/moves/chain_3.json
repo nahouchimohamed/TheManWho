@@ -17,5 +17,6 @@
 	"color": "#e0f0ff",
 	"sound": "swing",
 	"pitch": 0.9,
-	"pull": true
+	"pull": true,
+	"chain": true
 }

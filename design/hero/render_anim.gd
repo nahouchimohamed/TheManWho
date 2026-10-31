@@ -12,7 +12,7 @@ const ZOOM := 0.4
 const DT := 1.0 / 120.0
 
 ## clip: [frames, fps, loops]
-const HERO := {"idle": [48, 16.8, true], "walk": [24, 24.0, true], "run": [16, 33.1, true], "jump": [8, 12.0, true],
+const HERO := {"idle": [48, 16.8, true], "walk": [24, 24.0, true], "run": [16, 33.1, true], "jump": [15, 48.0, false],
 	"fall": [8, 12.0, true], "dead": [27, 30.0, false], "hang": [16, 10.0, true], "dash": [4, 24.0, true],
 	"s_idle": [16, 10.0, true], "s_run": [16, 33.1, true], "s_jump": [4, 12.0, true], "s_fall": [4, 12.0, true], "s_dash": [4, 24.0, true],
 	"deathblow": [23, 30.0, false],
@@ -44,14 +44,85 @@ const HERO := {"idle": [48, 16.8, true], "walk": [24, 24.0, true], "run": [16, 3
 	"hurt": [15, 48.0, false],
 	"climb": [15, 48.0, false],
 	"transform": [59, 48.0, false],
-	"drain": [126, 48.0, false]}
+	"drain": [126, 48.0, false],
+	"apex": [13, 48.0, false],
+	"land": [11, 48.0, false],
+	"run_start": [7, 48.0, false],
+	"run_stop": [12, 48.0, false],
+	"turn": [7, 48.0, false],
+	"heal": [49, 48.0, false],
+	"k_3": [26, 48.0, false],
+	"k_up": [18, 48.0, false],
+	"k_down": [18, 48.0, false],
+	"k_dash": [21, 48.0, false],
+	"k_counter": [23, 48.0, false],
+	"f_air": [44, 48.0, false],
+	"f_counter": [47, 48.0, false],
+	"sp_idle": [20, 12.5, true],
+	"sp_run": [16, 33.1, true],
+	"sp_fall": [8, 12.0, true],
+	"sp_dash": [4, 24.0, true],
+	"sp_jump": [15, 48.0, false],
+	"sp_apex": [13, 48.0, false],
+	"sp_land": [11, 48.0, false],
+	"sp_run_start": [7, 48.0, false],
+	"sp_run_stop": [12, 48.0, false],
+	"sp_turn": [7, 48.0, false],
+	"sp_double_jump": [17, 48.0, false],
+	"sp_parry": [14, 48.0, false],
+	"sp_hurt": [15, 48.0, false],
+	"bw_idle": [20, 12.5, true],
+	"bw_run": [16, 33.1, true],
+	"bw_fall": [8, 12.0, true],
+	"bw_dash": [4, 24.0, true],
+	"bw_jump": [15, 48.0, false],
+	"bw_apex": [13, 48.0, false],
+	"bw_land": [11, 48.0, false],
+	"bw_run_start": [7, 48.0, false],
+	"bw_run_stop": [12, 48.0, false],
+	"bw_turn": [7, 48.0, false],
+	"bw_double_jump": [17, 48.0, false],
+	"bw_parry": [14, 48.0, false],
+	"bw_hurt": [15, 48.0, false],
+	"ch_idle": [20, 12.5, true],
+	"ch_run": [16, 33.1, true],
+	"ch_fall": [8, 12.0, true],
+	"ch_dash": [4, 24.0, true],
+	"ch_jump": [15, 48.0, false],
+	"ch_apex": [13, 48.0, false],
+	"ch_land": [11, 48.0, false],
+	"ch_run_start": [7, 48.0, false],
+	"ch_run_stop": [12, 48.0, false],
+	"ch_turn": [7, 48.0, false],
+	"ch_double_jump": [17, 48.0, false],
+	"ch_parry": [14, 48.0, false],
+	"ch_hurt": [15, 48.0, false],
+	"sp_1": [19, 48.0, false],
+	"sp_2": [23, 48.0, false],
+	"sp_3": [28, 48.0, false],
+	"sp_charge": [26, 48.0, false],
+	"sp_up": [20, 48.0, false],
+	"sp_down": [21, 48.0, false],
+	"sp_finisher": [49, 48.0, false],
+	"bw_aim_f": [28, 48.0, false],
+	"bw_aim_uf": [28, 48.0, false],
+	"bw_aim_u": [28, 48.0, false],
+	"bw_aim_df": [28, 48.0, false],
+	"bw_aim_d": [28, 48.0, false],
+	"bw_finisher": [49, 48.0, false],
+	"ch_1": [17, 48.0, false],
+	"ch_2": [18, 48.0, false],
+	"ch_throw": [30, 48.0, false],
+	"ch_up": [21, 48.0, false],
+	"ch_down": [20, 48.0, false],
+	"ch_finisher": [52, 48.0, false]}
 const ENEMY := {"idle": [48, 16.8, true], "walk": [24, 24.0, true], "telegraph": [15, 30.0, false], "strike": [9, 30.0, false],
 	"broken": [24, 20.0, true], "dead": [27, 30.0, false]}
 ## Title key art: one slow breathing loop (6 fps; the title crossfades between frames).
 const HERO_TITLE := {"sit_tree": [24, 6.0, true]}
 const VILLAGER := {"idle": [48, 16.8, true], "hurt": [12, 30.0, false], "dead": [27, 30.0, false]}
 const PROFILES := {
-	"hero": {"clips": HERO, "sides": ["right", "left"], "armed": true, "patch": true},
+	"hero": {"clips": HERO, "sides": ["right", "left"], "armed": true, "patch": true, "cell": Vector2i(720, 560), "foot": Vector2(260, 520)},
 	"boss": {"clips": ENEMY, "sides": ["right"], "armed": true},
 	"shade": {"clips": ENEMY, "sides": ["right"], "armed": true},
 	"villager": {"clips": VILLAGER, "sides": ["right"], "armed": false},
@@ -109,15 +180,27 @@ func _initialize() -> void:
 	quit(0)
 
 
+static func _comes_from(clip: String) -> String:
+	if clip.begins_with("s_"):
+		return "s_idle"
+	var pre := ""
+	for p in ["sp_", "bw_", "ch_"]:
+		if clip.begins_with(p):
+			pre = p
+	var base := clip.substr(pre.length())
+	return pre + str({"run_stop": "run", "turn": "run", "land": "fall", "apex": "jump"}.get(base, "idle"))
+
+
 func _render(rig: Node2D, clip: String, spec: Array, file: String) -> void:
 	var real := "swing" if clip == "swing_b" else clip
 	var speed := {"walk": Vector2(90, 0), "run": Vector2(250, 0), "jump": Vector2(0, -300), "fall": Vector2(0, 300), "dash": Vector2(600, 0), "double_jump": Vector2(0, -300), "s_run": Vector2(250, 0), "s_jump": Vector2(0, -300), "s_fall": Vector2(0, 300), "s_dash": Vector2(600, 0)}
-	rig.body_velocity = speed.get(clip, Vector2.ZERO)
+	var base := clip.substr(3) if clip.substr(0, 3) in ["sp_", "bw_", "ch_"] else clip
+	rig.body_velocity = speed.get(base, speed.get({"apex": "fall", "run_start": "run", "k_dash": "dash"}.get(base, ""), Vector2.ZERO))
 	var frames: int = spec[0]
 	var fps: float = spec[1]
 	var loops: bool = spec[2]
 	# Loops are warmed up so the last frame flows into the first; moves start from idle.
-	rig.play(real if loops else ("s_idle" if clip.begins_with("s_") else "idle"), true)
+	rig.play(real if loops else _comes_from(clip), true)
 	var warm := 4.0 * frames / fps if loops else 1.0
 	for i in roundi(warm / DT):
 		rig.advance(DT)

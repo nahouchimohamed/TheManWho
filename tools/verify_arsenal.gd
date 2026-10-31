@@ -1,0 +1,272 @@
+extends SceneTree
+
+## Every weapon and new move, in the sandbox with real inputs.
+## Run: godot --headless --path . -s res://tools/verify_arsenal.gd
+## Windowed with `-- shots=<folder>` to also save pictures.
+
+var _fails := 0
+var _shots := ""
+var box
+var p
+
+
+func _check(ok: bool, what: String) -> void:
+	print(("PASS " if ok else "FAIL ") + what)
+	if not ok:
+		_fails += 1
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _release() -> void:
+	for a in ["move_left", "move_right", "move_up", "move_down", "jump", "attack", "heal"]:
+		Input.action_release(a)
+
+
+func _tap(action: String) -> void:
+	Input.action_press(action)
+	await _frames(2)
+	Input.action_release(action)
+
+
+func _shot(label: String) -> void:
+	if _shots != "":
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(_shots.path_join(label + ".png"))
+
+
+## A clean yard with him at x 500 facing right.
+func _reset(weapon: String) -> void:
+	_release()
+	box.clear_dummies()
+	p.reset_moves()
+	p.global_position = Vector2(500, 402)
+	p.velocity = Vector2.ZERO
+	p.facing = 1
+	await _frames(20)
+	p.set_weapon(weapon)
+	p._combo_left = 0.0
+	await _frames(20)
+
+
+## A dummy that takes anything, `dx` ahead of him.
+func _dummy(type: String, dx: float, y := 400.0) -> Node:
+	var foe = box.spawn_dummy(type, p.global_position.x + dx, y)
+	foe.max_health = 999.0
+	foe.health = 999.0
+	foe.max_posture = 9999.0
+	await _frames(12)
+	return foe
+
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("shots="):
+			_shots = a.substr(6)
+	change_scene_to_file("res://scenes/sandbox.tscn")
+	await create_timer(1.6).timeout
+	box = current_scene
+	p = box.player
+	var lib = load("res://scripts/moves/move_library.gd")
+
+	_check(lib.wheel().map(func (w): return w["id"]) == ["katana", "spear", "bow", "chain"], "the wheel lists four weapons")
+
+	# Melee combos.
+	for row in [["katana", ["swing", "swing_b", "k_3"], 60.0], ["spear", ["sp_1", "sp_2", "sp_3"], 100.0], ["chain", ["ch_1", "ch_2", "ch_throw"], 90.0]]:
+		await _reset(row[0])
+		_check(p.weapon == row[0], "%s in hand" % row[0])
+		var foe = await _dummy("shade", row[2])
+		var used := []
+		var before: float = foe.health
+		var hits := 0
+		for i in 3:
+			foe.global_position = Vector2(p.global_position.x + row[2], foe.global_position.y)
+			await _frames(1)
+			var hp: float = foe.health
+			await _tap("attack")
+			used.append(String(p.sprite.animation))
+			await _frames(10)
+			await _shot("%s_%d" % [row[0], i])
+			await _frames(14)
+			hits += 1 if foe.health < hp else 0
+		_check(used == row[1], "%s combo %s" % [row[0], ", ".join(used)])
+		_check(hits == 3 and foe.health < before, "%s: all three land (%d)" % [row[0], hits])
+
+	# Up strike reaches overhead.
+	await _reset("katana")
+	var high = await _dummy("flyer", 16.0, 372.0)
+	high.set_physics_process(false)
+	high.global_position = p.global_position + Vector2(16, -96)
+	await _frames(2)
+	Input.action_press("move_up")
+	await _tap("attack")
+	await _frames(9)
+	await _shot("up")
+	Input.action_release("move_up")
+	_check(high.health < 999.0, "up strike hits above him")
+
+	# Down strike bounces: off a dummy, then off thorns.
+	for thing in ["dummy", "thorns"]:
+		await _reset("katana")
+		if thing == "dummy":
+			await _dummy("crawler", 14.0)
+			p.global_position += Vector2(0, -90)
+		else:
+			p.global_position = Vector2(-100, 348)
+		p.velocity = Vector2.ZERO
+		await _frames(2)
+		Input.action_press("move_down")
+		await _tap("attack")
+		var up := false
+		for i in 24:
+			await physics_frame
+			if p.velocity.y < -250.0:
+				up = true
+				break
+		await _shot("pogo_" + thing)
+		_check(up, "down strike bounces off %s" % thing)
+		Input.action_release("move_down")
+
+	# Dash strike and parry counter.
+	await _reset("katana")
+	await _tap("dash")
+	await _frames(10)
+	await _tap("attack")
+	_check(String(p.sprite.animation) == "k_dash", "strike out of a dash (%s)" % p.sprite.animation)
+	await _reset("katana")
+	var foe = await _dummy("shade", 60.0)
+	await _tap("deflect")
+	p.receive_enemy_attack(foe, 10.0, 10.0)
+	await _tap("attack")
+	_check(String(p.sprite.animation) == "k_counter", "strike after a parry is the counter (%s)" % p.sprite.animation)
+
+	# Cancels: jump out of a cut.
+	await _reset("katana")
+	await _tap("attack")
+	await _frames(13)
+	await _tap("jump")
+	await _frames(4)
+	_check(not p.is_on_floor() and p.velocity.y < 0.0, "jump cancels a cut")
+
+	# Spear charge.
+	await _reset("spear")
+	var far = await _dummy("shade", 170.0)
+	Input.action_press("attack")
+	await _frames(50)
+	Input.action_release("attack")
+	await _frames(3)
+	_check(String(p.sprite.animation) == "sp_charge", "holding strike charges the spear (%s)" % p.sprite.animation)
+	await _frames(8)
+	await _shot("spear_charge")
+
+	# Bow: an arrow flies and hits; up aim; arrows run out and come back.
+	await _reset("bow")
+	var target = await _dummy("shade", 260.0)
+	var had: int = p.arrows
+	Input.action_press("attack")
+	await _frames(40)
+	await _shot("bow_draw")
+	Input.action_release("attack")
+	await _frames(5)
+	await _shot("bow_arrow")
+	await _frames(40)
+	_check(target.health < 999.0, "an arrow hits at range (%.0f damage)" % (999.0 - target.health))
+	_check(p.arrows == had - 1, "and costs one arrow")
+	Input.action_press("move_up")
+	Input.action_press("attack")
+	await _frames(20)
+	_check(String(p.sprite.animation) == "bw_aim_u", "W aims upward (%s)" % p.sprite.animation)
+	await _shot("bow_up")
+	Input.action_release("attack")
+	Input.action_release("move_up")
+	await _frames(30)
+	p.arrows = 0
+	await _tap("attack")
+	_check(p.state == p.State.IDLE, "no arrows, no shot")
+
+	# Chain pulls the small to him.
+	await _reset("chain")
+	p._combo = 1
+	p._combo_left = 1.0
+	var bug = await _dummy("crawler", 190.0)
+	var gap: float = absf(bug.global_position.x - p.global_position.x)
+	p._combo = 1
+	p._combo_left = 1.0
+	await _tap("attack")
+	await _frames(14)
+	await _shot("chain_throw")
+	await _frames(30)
+	_check(absf(bug.global_position.x - p.global_position.x) < gap - 60.0, "the thrown sickle drags a crawler in (%.0f -> %.0f)" % [gap, absf(bug.global_position.x - p.global_position.x)])
+
+	# Swapping mid-cut flows into the new weapon; tap swaps back.
+	await _reset("katana")
+	await _tap("attack")
+	await _frames(8)
+	p.set_weapon("spear")
+	await _frames(1)
+	_check(p.weapon == "spear" and String(p.sprite.animation) == "sp_1", "swapping mid-cut flows into the spear")
+	await _frames(40)
+	await _tap("swap")
+	await _frames(4)
+	_check(p.weapon == "katana", "tap swap goes back (%s)" % p.weapon)
+	Input.action_press("swap")
+	await create_timer(0.45, true, false, true).timeout
+	_check(p._wheel.is_open() and Engine.time_scale < 0.5, "holding swap opens the wheel and slows time")
+	Input.action_press("move_down")
+	await _frames(3)
+	await _shot("wheel")
+	Input.action_release("swap")
+	Input.action_release("move_down")
+	await create_timer(0.2, true, false, true).timeout
+	_check(p.weapon == "bow" and Engine.time_scale == 1.0, "letting go takes the chosen weapon (%s)" % p.weapon)
+
+	# Heal.
+	await _reset("katana")
+	p.health = 45.0
+	Input.action_press("heal")
+	await _frames(30)
+	await _shot("heal")
+	await _frames(45)
+	Input.action_release("heal")
+	_check(p.health > 70.0, "holding heal closes wounds (%.0f)" % p.health)
+
+	# Each weapon's own deathblow, and the two special ones.
+	for row in [["katana", "f_"], ["spear", "sp_finisher"], ["bow", "bw_finisher"], ["chain", "ch_finisher"], ["air", "f_air"], ["parry", "f_counter"]]:
+		var weapon: String = row[0] if row[0] in ["katana", "spear", "bow", "chain"] else "katana"
+		await _reset(weapon)
+		var victim = await _dummy("shade", 70.0)
+		victim.max_health = 45.0
+		victim.health = 45.0
+		victim.max_posture = 50.0
+		victim.add_posture(50.0)
+		await _frames(3)
+		if row[0] == "air":
+			await _tap("jump")
+			await _frames(10)
+		if row[0] == "parry":
+			p._counter_left = 0.3
+		await _tap("deathblow")
+		var clip := String(p.sprite.animation)
+		await _frames(int(float(p.finisher.get("hit", 0.4)) * 60.0))
+		await _shot("finish_" + row[0])
+		await _frames(100)
+		_check(clip.begins_with(row[1]) and victim.health <= 0.0, "%s deathblow (%s)" % [row[0], clip])
+
+	# A move switched off is not used; a weapon switched off leaves the wheel.
+	await _reset("katana")
+	lib.toggle("moves", "katana_2")
+	lib.toggle("weapons", "bow")
+	await _tap("attack")
+	await _frames(14)
+	await _tap("attack")
+	await _frames(1)
+	_check(String(p.sprite.animation) == "k_3", "a switched-off cut drops out of the combo (%s)" % p.sprite.animation)
+	_check(lib.wheel().size() == 3, "a switched-off weapon leaves the wheel")
+	lib.toggle("moves", "katana_2")
+	lib.toggle("weapons", "bow")
+
+	print("VERIFY_ARSENAL_DONE fails=", _fails)
+	quit(1 if _fails > 0 else 0)
