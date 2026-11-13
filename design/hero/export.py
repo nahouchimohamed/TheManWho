@@ -50,6 +50,10 @@ FLASH = {"hurt": 2}
 # Clips seen in close-up are exported with more pixels.
 HIRES = {"hero": {"drain": 1.9, "transform": 1.9}}
 # Sound effects on frames (names from scripts/sfx.gd).
+# How a character is lit in game (see palette_zones.gdshader): his dark clothes would
+# otherwise vanish into the night.
+LIGHT = {"hero": {"rim": [0.62, 0.74, 1.0, 0.4], "rim_width": 2.5, "dir": [-0.55, -0.85], "lift": [0.02, 0.025, 0.05], "gain": 1.0}}
+
 SOUNDS = {"hero": {"sp_run": [[0, "footstep"], [8, "footstep"]], "kd_run": [[0, "footstep"], [8, "footstep"]], "bw_run": [[0, "footstep"], [8, "footstep"]], "ch_run": [[0, "footstep"], [8, "footstep"]], "run": [[0, "footstep"], [8, "footstep"]], "walk": [[0, "footstep"], [12, "footstep"]], "dead": [[13, "land"]]},
           "boss": {"walk": [[0, "footstep"], [12, "footstep"]], "dead": [[13, "land"]]},
           "shade": {}, "villager": {"dead": [[13, "land"]]}}  # first frames drawn bright, as a hit flash
@@ -206,6 +210,8 @@ def main(name):
     for i, z in enumerate(ZONES):
         col = profile["palette"].get(z, ref[z])
         manifest["zones"][z] = {"id": i + 1, "color": [int(c) for c in col], "ref": ref[z] if name == "hero" else [int(c) for c in col]}
+    if name in LIGHT:
+        manifest["light"] = LIGHT[name]
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
     # The preview page opens from disk, where browsers block reading JSON: give it a script copy.
     (out / "manifest.preview.js").write_text("MANIFESTS=window.MANIFESTS||{};MANIFESTS[%s]=%s;" % (json.dumps(name), json.dumps(manifest)))

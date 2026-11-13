@@ -17,6 +17,8 @@ extends CharacterView
 ##   "sounds":  {"run": [[0, "footstep"], [8, "footstep"]]}  sound effects played on frames
 ##   "zones":   {"jacket": {"id": 1, "color": [r, g, b], "ref": [r, g, b]}, ...}
 ##              recolourable clothing; *_zones.png red channel = id * 40
+##   "light":   {"rim": [r,g,b,a], "rim_width": 2, "dir": [x,y], "lift": [r,g,b], "gain": 1.2}
+##              an edge of moonlight and a lift, so dark clothes still read at night
 ##
 ## Recolour clothing with set_zone_color("jacket", Color(...)); clear_zone_colors() resets.
 
@@ -56,6 +58,7 @@ func setup(manifest_path: String) -> bool:
 	_mat.shader = PALETTE_SHADER
 	_spr.material = _mat
 	add_child(_spr)
+	_apply_light()
 	_apply_colors()
 	play(&"idle")
 	return true
@@ -171,9 +174,26 @@ func _show() -> void:
 	var anchor: Array = anchor_of[side] if anchor_of is Dictionary else anchor_of
 	var s := float(a.get("scale", _m.get("scale", 1.0)))
 	_spr.scale = Vector2(s, s)
-	_spr.flip_h = mirrored
+	if _spr.flip_h != mirrored:
+		_spr.flip_h = mirrored
+		_apply_light()
 	var ax := float(size[0]) - float(anchor[0]) if mirrored else float(anchor[0])
 	_spr.offset = -Vector2(ax, float(anchor[1]))
+
+
+func _apply_light() -> void:
+	var l: Dictionary = _m.get("light", {})
+	if l.is_empty():
+		return
+	var d: Array = l.get("dir", [0, -1])
+	# Flipping mirrors the sheet, so the light's side flips with it to stay put in the world.
+	_mat.set_shader_parameter("light_dir", Vector2(float(d[0]) * (-1.0 if _spr.flip_h else 1.0), float(d[1])).normalized())
+	var r: Array = l.get("rim", [1, 1, 1, 0])
+	_mat.set_shader_parameter("rim_color", Color(r[0], r[1], r[2], r[3]))
+	_mat.set_shader_parameter("rim_width", float(l.get("rim_width", 2.0)))
+	var lf: Array = l.get("lift", [0, 0, 0])
+	_mat.set_shader_parameter("lift", Vector3(lf[0], lf[1], lf[2]))
+	_mat.set_shader_parameter("gain", float(l.get("gain", 1.0)))
 
 
 func _apply_colors() -> void:
