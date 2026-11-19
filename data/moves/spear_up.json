@@ -2,17 +2,33 @@
 	"enabled": true,
 	"clip": "sp_up",
 	"length": 0.4,
-	"active": [0.1, 0.22],
+	"active": [
+		0.1,
+		0.22
+	],
 	"cancel": 0.24,
 	"damage": 15,
 	"posture": 20,
-	"box": [34, 112],
-	"offset": [10, -92],
-	"knock": [30, -320],
+	"box": [
+		34,
+		100
+	],
+	"offset": [
+		12,
+		-90
+	],
+	"knock": [
+		30,
+		-320
+	],
 	"recoil": 0,
 	"stop": 0.055,
 	"shake": 0.8,
-	"lunge": [0, 0.0, 0.0],
+	"lunge": [
+		0,
+		0.0,
+		0.0
+	],
 	"fx": "spark",
 	"color": "#e0f0ff",
 	"sound": "swing",

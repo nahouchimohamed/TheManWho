@@ -11,8 +11,10 @@
 	],
 	"up": "spear_up",
 	"down": "spear_down",
-	"dash": "spear_charge",
+	"dash": "spear_dash",
 	"note": "Long reach. Hold strike to brace, let go to run them through.",
 	"heavy": "spear_charge",
-	"heavy_hold": "sp_heavy_hold"
+	"heavy_hold": "sp_heavy_hold",
+	"air": "spear_air",
+	"counter": "spear_counter"
 }

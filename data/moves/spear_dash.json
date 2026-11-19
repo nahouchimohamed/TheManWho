@@ -1,0 +1,37 @@
+{
+	"enabled": true,
+	"clip": "sp_rush",
+	"length": 0.42,
+	"active": [
+		0.05,
+		0.24
+	],
+	"cancel": 0.3,
+	"damage": 22,
+	"posture": 28,
+	"box": [
+		110,
+		30
+	],
+	"offset": [
+		56,
+		-36
+	],
+	"knock": [
+		230,
+		0
+	],
+	"recoil": 60,
+	"stop": 0.055,
+	"shake": 0.8,
+	"lunge": [
+		520,
+		0.0,
+		0.18
+	],
+	"fx": "spark",
+	"color": "#e0f0ff",
+	"sound": "swing",
+	"pitch": 1.15,
+	"ghosts": true
+}

@@ -1,0 +1,36 @@
+{
+	"enabled": true,
+	"clip": "sp_counter",
+	"length": 0.5,
+	"active": [
+		0.14,
+		0.3
+	],
+	"cancel": 0.36,
+	"damage": 32,
+	"posture": 44,
+	"box": [
+		120,
+		70
+	],
+	"offset": [
+		56,
+		-36
+	],
+	"knock": [
+		380,
+		-140
+	],
+	"recoil": 60,
+	"stop": 0.15,
+	"shake": 2.4,
+	"lunge": [
+		300,
+		0.14,
+		0.26
+	],
+	"fx": "spark",
+	"color": "#e0f0ff",
+	"sound": "swing",
+	"pitch": 0.75
+}
