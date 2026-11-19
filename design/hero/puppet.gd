@@ -448,6 +448,13 @@ static func _stride(u: float, table: Array = STRIDE) -> Vector2:
 	return Vector2(table[0][1], table[0][2])
 
 
+## Heavy stances: held while strike is held (each weapon its own). Key "" is the katana.
+const HEAVY_HOLD := {
+	"": {"torso": 46.0, "head": -34.0, "hip_y": 19.0, "hip_x": 3.0, "th_f": -72.0, "sh_f": 84.0, "th_b": 64.0, "sh_b": 22.0,
+		"grip_x": -4.0, "grip_y": -10.0, "sword": 72.0, "two_hand": 1.0, "edge": -1.0},
+}
+
+
 ## How each extra weapon is held while moving about.
 const CARRY := {
 	"kd_": {"grip_x": 11.0, "grip_y": -12.0, "sword": 232.0, "two_hand": 1.0, "edge": 1.0},
@@ -482,6 +489,15 @@ func procedural_pose(clip: StringName, t: float) -> Dictionary:
 				return d
 	if clip == &"sit_tree":
 		return sit_pose(t)
+	if name.ends_with("heavy_hold"):  # the stance, breathing, the blade trembling slightly
+		var pre := name.substr(0, name.length() - "heavy_hold".length())
+		var b := sin(t * TAU / 1.2)
+		var d: Dictionary = {"torso": 0.0, "head": 0.0, "hip_y": 0.0, "sword": 0.0, "grip_y": 0.0}.merged(HEAVY_HOLD.get(pre.trim_suffix("k_"), HEAVY_HOLD[""]), true)
+		d["torso"] = float(d["torso"]) + b * 1.2
+		d["hip_y"] = float(d["hip_y"]) + b * 0.5
+		d["sword"] = float(d["sword"]) + sin(t * 37.0) * 0.6
+		d["grip_y"] = float(d["grip_y"]) + b * 0.3
+		return d
 	if name.ends_with("wall_cling"):  # boots flat on the wall in front, knees bent
 		var w := sin(t * TAU / 1.4)
 		var d := {"th_f": -84.0 + w * 2.0, "sh_f": 70.0, "th_b": -56.0, "sh_b": 96.0, "torso": -16.0 + w, "head": -22.0, "hip_y": 0.0, "hip_x": 0.0}
@@ -672,6 +688,14 @@ func _add_moves(c: Dictionary, ready: Dictionary, k: Callable, move: Callable, s
 		[0.26, k.call(40.0, 272.0, 27.0, -17.0, wide)], [0.42, ready]])
 	c["k_counter"] = move.call(0.46, [[0.0, ready], [0.08, k.call(20.0, 424.0, -10.0, -10.0, low.merged(up)), "out"], [0.16, k.call(6.0, 244.0, 26.0, -28.0, wide.merged(up)), "snap"],
 		[0.24, k.call(-12.0, 160.0, 12.0, -38.0, wide.merged(up)), "out"], [0.34, k.call(-12.0, 154.0, 10.0, -38.0, tall.merged(up))], [0.46, ready]])
+	# Heavy: sunk low, blade at his side and pointing back, both hands on the grip (looping);
+	# then everything at once: he draws and dashes through in one flat cut.
+	var iai := ready.merged(HEAVY_HOLD[""], true)
+	var through := {"torso": 40.0, "head": -26.0, "hip_y": 13.0, "hip_x": 10.0, "th_f": -82.0, "sh_f": 74.0, "th_b": 70.0, "sh_b": -4.0}
+	c["k_heavy_hold"] = {"loop": true, "procedural": true}
+	c["k_heavy"] = move.call(0.62, [[0.0, iai], [0.05, k.call(34.0, 150.0, 8.0, -24.0, through.merged({"edge": -1.0}, true)), "in"],
+		[0.11, k.call(40.0, 286.0, 26.0, -16.0, through), "snap"], [0.2, k.call(38.0, 300.0, 28.0, -15.0, through), "out"],
+		[0.38, k.call(34.0, 304.0, 26.0, -14.0, through.merged(one, true))], [0.62, ready, "smooth"]])
 	c["k_air"] = move.call(0.36, [[0.0, ready.merged(tuck, true)], [0.08, k.call(-10.0, 122.0, -2.0, -34.0, tuck), "out"], [0.17, k.call(24.0, 322.0, 20.0, -12.0, tuck), "linear"],
 		[0.26, k.call(22.0, 352.0, 15.0, -7.0, tuck)], [0.36, ready.merged(tuck, true)]])
 	c["f_air"] = move.call(0.9, [[0.0, ready.merged(tuck, true)], [0.2, k.call(-22.0, 70.0, -8.0, -37.0, tuck), "out"], [0.34, k.call(44.0, 366.0, 16.0, -4.0, low), "snap"],
@@ -1130,7 +1154,7 @@ const TRAILS := {&"swing": Vector3(0.09, 0.21, 1), &"swing_b": Vector3(0.08, 0.1
 	&"s_swing1": Vector3(0.08, 0.22, 1), &"s_swing2": Vector3(0.08, 0.23, -1), &"s_swing3": Vector3(0.18, 0.34, 1), &"s_spin": Vector3(0.04, 0.38, 0),
 	&"s_finisher": Vector3(0.2, 0.4, 1),
 	&"k_3": Vector3(0.17, 0.3, 1), &"k_up": Vector3(0.06, 0.2, -1), &"k_down": Vector3(0.05, 0.14, 1), &"k_dash": Vector3(0.0, 0.12, 0),
-	&"k_counter": Vector3(0.08, 0.24, 0), &"k_air": Vector3(0.08, 0.22, 1), &"f_air": Vector3(0.2, 0.36, 1), &"f_counter": Vector3(0.12, 0.46, 0),
+	&"k_counter": Vector3(0.08, 0.24, 0), &"k_air": Vector3(0.08, 0.22, 1), &"k_heavy": Vector3(0.04, 0.22, 1), &"f_air": Vector3(0.2, 0.36, 1), &"f_counter": Vector3(0.12, 0.46, 0),
 	&"sp_2": Vector3(0.12, 0.3, 1), &"sp_up": Vector3(0.08, 0.16, 0), &"sp_finisher": Vector3(0.6, 0.78, 0),
 	&"ch_1": Vector3(0.07, 0.2, 1), &"ch_2": Vector3(0.11, 0.22, -1), &"ch_down": Vector3(0.07, 0.16, 1), &"ch_finisher": Vector3(0.46, 0.62, 0)}
 ## Weapon keys for carrying the scythe in the air.

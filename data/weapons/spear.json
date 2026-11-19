@@ -4,10 +4,15 @@
 	"order": 1,
 	"color": "#ffcf7a",
 	"prefix": "sp_",
-	"combo": ["spear_1", "spear_2", "spear_3"],
+	"combo": [
+		"spear_1",
+		"spear_2",
+		"spear_3"
+	],
 	"up": "spear_up",
 	"down": "spear_down",
 	"dash": "spear_charge",
-	"charge": "spear_charge",
-	"note": "Long reach. Hold strike to charge."
+	"note": "Long reach. Hold strike to brace, let go to run them through.",
+	"heavy": "spear_charge",
+	"heavy_hold": "sp_heavy_hold"
 }

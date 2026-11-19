@@ -12,7 +12,9 @@ const HURT_LOCK := 0.28
 const INPUT_BUFFER := 0.2
 const COUNTER_WINDOW := 0.45   # after a parry, a strike becomes the counter
 const DASH_STRIKE_WINDOW := 0.12
-const CHARGE_TIME := 0.32      # hold strike this long for the charged blow
+const CHARGE_TIME := 0.32      # (kept for older checks) see HOLD_AFTER and HEAVY_READY
+const HOLD_AFTER := 0.2        # strike held this long: he drops into the weapon's heavy stance
+const HEAVY_READY := 0.42      # in the stance this long: letting go looses the heavy attack
 const DASH_BUFFER := 0.15
 const PARRY_REPEAT := 0.5      # parrying again this soon after a miss gets a shorter window
 const PARRY_SHRINK := [1.0, 0.55, 0.28]
@@ -55,9 +57,10 @@ signal arrows_changed(left: int, most: int)
 
 const Arrow := preload("res://scripts/weapons/arrow.gd")
 const ChainFx := preload("res://scripts/weapons/chain_fx.gd")
+const Streak := preload("res://scripts/weapons/streak.gd")
 const WeaponWheel := preload("res://scripts/ui/weapon_wheel.gd")
 
-enum State { IDLE, ATTACK, DEFLECT, HURT, DEATHBLOW, DEAD, DASH, HANG, CLIMB, ABILITY, AIM }
+enum State { IDLE, ATTACK, DEFLECT, HURT, DEATHBLOW, DEAD, DASH, HANG, CLIMB, ABILITY, AIM, HOLD }
 enum Buffered { NONE, ATTACK, DEFLECT, DEATHBLOW }
 
 var state: State = State.IDLE
@@ -121,6 +124,7 @@ var _pending_weapon := ""         # chosen while busy: taken as soon as possible
 var _flow_cd := 0.0
 var _arrow_wait := 0.0
 var _loosing := false
+var _held := 0.0                  # time in the heavy stance
 var air_carry := 0.0             # > 0: in the air, his speed is not braked (a wall jump, a fling)
 var aim_at := Vector2.INF         # set to aim somewhere other than the mouse (tests, a gamepad later)
 
@@ -278,6 +282,8 @@ func _physics_process(delta: float) -> void:
 			_process_ability(delta)
 		State.AIM:
 			_process_aim(delta)
+		State.HOLD:
+			_process_hold(delta)
 
 	if state in [State.HANG, State.CLIMB, State.DEATHBLOW]:  # placed by hand, no physics
 		velocity = Vector2.ZERO
@@ -365,7 +371,7 @@ func _try_air_jump() -> bool:
 
 func _try_dash() -> void:
 	var from_shot := state == State.HURT and _loosing
-	if not (from_shot or state in [State.IDLE, State.ATTACK, State.DEFLECT, State.AIM]) or _dash_cd > 0.0:
+	if not (from_shot or state in [State.IDLE, State.ATTACK, State.DEFLECT, State.AIM, State.HOLD]) or _dash_cd > 0.0:
 		return
 	if not is_on_floor():
 		if not _air_dash:
@@ -533,6 +539,7 @@ func _process_climb() -> void:
 ## Called by a level when it moves him (after falling into thorns).
 func reset_moves() -> void:
 	_stop_ability()
+	sprite.modulate = Color.WHITE
 	_pending_weapon = ""
 	_dash_buffer = 0.0
 	_mercy = 0.0
@@ -710,11 +717,11 @@ func _start_attack() -> void:
 	var id := _choose_move()
 	if id != "":
 		_start_move(MoveLib.move(id))
-	_charge = 0.0 if not MoveLib.move(w.get("charge", "")).is_empty() else -1.0
+	_charge = 0.0 if not MoveLib.move(_heavy_id()).is_empty() else -1.0
 
 
 func _start_move(m: Dictionary) -> void:
-	_move = m
+	_move = m.duplicate()  # a copy: a move may note things on it while it runs
 	state = State.ATTACK
 	_state_timer = float(m["length"])
 	_attack_hit_done = false
@@ -745,24 +752,73 @@ func _throw_chain(hand: Vector2, tip: Vector2, delay: float, hold: float) -> voi
 	add_child(fx)
 
 
-## Holding strike charges; letting go after CHARGE_TIME releases the charged blow.
+func _heavy_id() -> String:
+	var w := current_weapon()
+	return str(w.get("heavy", w.get("charge", "")))
+
+
+## Strike held past HOLD_AFTER (once the swing allows): into the heavy stance.
 func _tick_charge(delta: float, free: bool = true) -> bool:
-	if Input.is_action_pressed("attack"):
-		var before := _charge
-		_charge += delta
-		if before < CHARGE_TIME and _charge >= CHARGE_TIME:
-			SlashFx.spawn(self, "swap", global_position + Vector2(0, -40), facing).color = Color(str(current_weapon().get("color", "#ffffff")))
-			SFX.play("telegraph", 1.6)
+	if not Input.is_action_pressed("attack"):
+		_charge = -1.0
 		return false
-	var ready := _charge >= CHARGE_TIME
-	if ready and not free:
-		return false  # let go mid-swing: it comes out as soon as the swing allows
-	_charge = -1.0
-	var m := MoveLib.move(current_weapon().get("charge", ""))
-	if ready and not m.is_empty():
-		_start_move(m)
+	_charge += delta
+	if free and _charge >= HOLD_AFTER and not MoveLib.move(_heavy_id()).is_empty():
+		_start_hold()
 		return true
 	return false
+
+
+func _start_hold() -> void:
+	state = State.HOLD
+	_held = 0.0
+	_charge = -1.0
+	_queued = false
+	_draw_blade()
+	var clip := _art_or(str(current_weapon().get("heavy_hold", "")), "parry")
+	sprite.play(clip, true)
+	SFX.play("swing", 0.55)
+
+
+## Crouched in the stance, gathering. Released once ready: the heavy blow; sooner: nothing.
+func _process_hold(delta: float) -> void:
+	velocity.x = move_toward(velocity.x, 0.0, FRICTION * 2.0 * delta)
+	if not is_on_floor():
+		velocity.y = minf(velocity.y, 120.0)
+	var before := _held
+	_held += delta
+	var tint := Color(str(current_weapon().get("color", "#ffffff")))
+	if before < HEAVY_READY and _held >= HEAVY_READY:
+		SlashFx.spawn(self, "swap", global_position + Vector2(facing * 10, -44), facing).color = tint
+		SFX.play("telegraph", 1.6)
+		_squash_now = Vector2(1.08, 0.94)
+	sprite.modulate = Color(1, 1, 1, sprite.modulate.a).lerp(Color(tint.r * 1.5, tint.g * 1.5, tint.b * 1.5, sprite.modulate.a),
+		0.35 * (0.5 + 0.5 * sin(_held * 30.0)) if _held >= HEAVY_READY else 0.0)
+	if Input.is_action_just_pressed("deflect"):
+		sprite.modulate = Color(1, 1, 1, sprite.modulate.a)
+		_start_deflect()
+		return
+	if _jump_buffer > 0.0 and (is_on_floor() or _coyote > 0.0):
+		sprite.modulate = Color(1, 1, 1, sprite.modulate.a)
+		state = State.IDLE
+		_try_jump()
+		return
+	if Input.is_action_pressed("attack"):
+		return
+	sprite.modulate = Color(1, 1, 1, sprite.modulate.a)
+	if _held >= HEAVY_READY:
+		_start_move(MoveLib.move(_heavy_id()))
+	else:
+		state = State.IDLE
+		_combo_left = 0.0
+
+
+## This weapon's version of a clip if the art has it, else `fallback`.
+func _art_or(clip: String, fallback: String) -> String:
+	if clip != "" and sprite.has_anim(clip):
+		return clip
+	var mine := _art(fallback)
+	return mine if sprite.has_anim(mine) else fallback
 
 
 func _move_rect() -> Rect2:
@@ -850,12 +906,32 @@ func _process_attack(delta: float) -> void:
 			velocity.y = minf(velocity.y, 60.0)  # the spin hangs in the air
 	elif float(lunge[0]) != 0.0 and elapsed >= float(lunge[1]) and elapsed <= float(lunge[2]):
 		velocity.x = facing * float(lunge[0])
+		_move["_lunging"] = true
+		if _move.get("ghosts", false):
+			_ghost_left -= delta
+			if _ghost_left <= 0.0:
+				_ghost_left = GHOST_EVERY
+				_ghost()
+	elif _move.get("_lunging", false):  # the dash is over: he plants his feet
+		_move["_lunging"] = false
+		velocity.x = facing * minf(absf(velocity.x), 160.0)
 	elif not _attack_hit_done:
 		velocity.x = move_toward(velocity.x, 0.0, FRICTION * 2.0 * delta)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, FRICTION * 0.5 * delta)  # the recoil slides
 	if elapsed >= from and elapsed <= to:
 		_cut_enemies()
+	if _move.has("streak") and elapsed >= from and not _move.has("_streak_from"):
+		_move["_streak_from"] = global_position
+	if _move.has("_streak_from") and elapsed > to and not _move.has("_streak_done"):
+		_move["_streak_done"] = true
+		var s := Streak.new()
+		s.from = _move["_streak_from"] + Vector2(-facing * 20.0, -40.0)
+		s.to = global_position + Vector2(facing * 50.0, -40.0)
+		s.color = Color(str(_move["streak"]))
+		s.top_level = true
+		s.z_index = 5
+		add_child(s)
 
 	if _charge >= 0.0 and _tick_charge(delta, elapsed >= cancel):  # holding on charges through the swing
 		return

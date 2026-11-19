@@ -46,6 +46,8 @@ const HERO := {"idle": [48, 16.8, true], "walk": [24, 24.0, true], "run": [16, 3
 	"transform": [59, 48.0, false],
 	"drain": [126, 48.0, false],
 	"k_air": [18, 48.0, false],
+	"k_heavy_hold": [16, 12.0, true],
+	"k_heavy": [30, 48.0, false],
 	"kd_idle": [20, 12.5, true],
 	"kd_run": [16, 33.1, true],
 	"kd_fall": [8, 12.0, true],
@@ -204,6 +206,8 @@ static func _comes_from(clip: String) -> String:
 		if clip.begins_with(p):
 			pre = p
 	var base := clip.substr(pre.length())
+	if base.ends_with("_heavy"):
+		return base + "_hold"
 	return pre + str({"run_stop": "run", "turn": "run", "land": "fall", "apex": "jump", "chain_zip": "fall"}.get(base, "idle"))
 
 
@@ -211,7 +215,7 @@ func _render(rig: Node2D, clip: String, spec: Array, file: String) -> void:
 	var real := "swing" if clip == "swing_b" else clip
 	var speed := {"walk": Vector2(90, 0), "run": Vector2(250, 0), "jump": Vector2(0, -300), "fall": Vector2(0, 300), "dash": Vector2(600, 0), "double_jump": Vector2(0, -300), "s_run": Vector2(250, 0), "s_jump": Vector2(0, -300), "s_fall": Vector2(0, 300), "s_dash": Vector2(600, 0)}
 	var base := clip.substr(3) if clip.substr(0, 3) in ["sp_", "bw_", "ch_", "kd_"] else clip
-	rig.body_velocity = speed.get(base, speed.get({"apex": "fall", "run_start": "run", "k_dash": "dash"}.get(base, ""), Vector2.ZERO))
+	rig.body_velocity = speed.get(base, speed.get({"apex": "fall", "run_start": "run", "k_dash": "dash", "k_heavy": "dash"}.get(base, ""), Vector2.ZERO))
 	var frames: int = spec[0]
 	var fps: float = spec[1]
 	var loops: bool = spec[2]
