@@ -63,6 +63,10 @@ const HERO := {"idle": [48, 16.8, true], "walk": [24, 24.0, true], "run": [16, 3
 	"run_stop": [12, 48.0, false],
 	"turn": [7, 48.0, false],
 	"heal": [49, 48.0, false],
+	"chain_throw": [13, 48.0, false], "chain_zip": [15, 48.0, false], "wall_cling": [14, 10.0, true],
+	"sp_chain_throw": [13, 48.0, false], "sp_chain_zip": [15, 48.0, false], "sp_wall_cling": [14, 10.0, true],
+	"bw_chain_throw": [13, 48.0, false], "bw_chain_zip": [15, 48.0, false], "bw_wall_cling": [14, 10.0, true],
+	"kd_chain_throw": [13, 48.0, false], "kd_chain_zip": [15, 48.0, false], "kd_wall_cling": [14, 10.0, true],
 	"k_3": [26, 48.0, false],
 	"k_up": [18, 48.0, false],
 	"k_down": [18, 48.0, false],
@@ -200,7 +204,7 @@ static func _comes_from(clip: String) -> String:
 		if clip.begins_with(p):
 			pre = p
 	var base := clip.substr(pre.length())
-	return pre + str({"run_stop": "run", "turn": "run", "land": "fall", "apex": "jump"}.get(base, "idle"))
+	return pre + str({"run_stop": "run", "turn": "run", "land": "fall", "apex": "jump", "chain_zip": "fall"}.get(base, "idle"))
 
 
 func _render(rig: Node2D, clip: String, spec: Array, file: String) -> void:

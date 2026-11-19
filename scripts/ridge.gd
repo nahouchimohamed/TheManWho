@@ -17,6 +17,7 @@ const SHRINE_RANGE := 48.0
 ## Where the next load starts: survives the scene reload after a death.
 static var resume_checkpoint := ""
 
+const GrappleRing := preload("res://scripts/weapons/grapple_ring.gd")
 var layout: Dictionary = {}
 var level_art: LevelArt
 var _enemies: Array = []
@@ -117,6 +118,10 @@ func _build_collision() -> void:
 	for h in layout.get("hazards", []):
 		_hazards.append(_rect(h["rect"]))
 	player.hazards = _hazards
+	for at in layout.get("grapples", []):
+		var ring := GrappleRing.new()
+		ring.position = Vector2(float(at[0]), float(at[1]))
+		add_child(ring)
 
 
 func _checkpoint_pos(id: String) -> Vector2:

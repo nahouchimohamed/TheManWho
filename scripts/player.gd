@@ -121,6 +121,8 @@ var _pending_weapon := ""         # chosen while busy: taken as soon as possible
 var _flow_cd := 0.0
 var _arrow_wait := 0.0
 var _loosing := false
+var air_carry := 0.0             # > 0: in the air, his speed is not braked (a wall jump, a fling)
+var aim_at := Vector2.INF         # set to aim somewhere other than the mouse (tests, a gamepad later)
 
 ## Art for the player (see CharacterView).
 var sprite: CharacterView
@@ -132,6 +134,7 @@ var sprite: CharacterView
 
 func _ready() -> void:
 	super._ready()
+	add_to_group("player")
 	max_health = 100.0
 	max_posture = 100.0
 	attack_shape.disabled = true
@@ -318,6 +321,10 @@ func _consume_buffer() -> bool:
 
 
 func _apply_move_accel(delta: float, dir: float) -> void:
+	if air_carry > 0.0 and not is_on_floor():
+		air_carry -= delta
+		if dir == 0.0 or signf(dir) == signf(velocity.x):
+			return
 	var rate := ACCEL if is_on_floor() else AIR_ACCEL
 	if dir != 0.0:
 		velocity.x = move_toward(velocity.x, dir * move_speed, rate * delta)
@@ -897,17 +904,21 @@ func _start_aim() -> void:
 	_drawn = 0.0
 	_queued = false
 	_aim = Vector2(facing, 0)
+	if aim_point().x != global_position.x:
+		facing = 1 if aim_point().x > global_position.x else -1
 	sprite.play("bw_aim_f", true)
 
 
 func _process_aim(delta: float) -> void:
 	var bow: Dictionary = current_weapon()["ranged"]
-	var x := Input.get_axis("move_left", "move_right")
-	var y := Input.get_axis("move_up", "move_down")
-	if x != 0.0:
-		facing = 1 if x > 0.0 else -1
-	_aim = Vector2(x, y).normalized() if y != 0.0 else Vector2(facing, 0)
-	var pose := "f" if _aim.y == 0.0 else ("u" if _aim.y < 0.0 else "d") + ("f" if absf(_aim.x) > 0.1 else "")
+	_aim = (aim_point() - (global_position + Vector2(0, -46))).normalized()
+	if _aim == Vector2.ZERO:
+		_aim = Vector2(facing, 0)
+	if absf(_aim.x) > 0.15:
+		facing = 1 if _aim.x > 0.0 else -1
+	# The arrow flies exactly at the mouse; the pose is the nearest of five drawn ones.
+	var up := -_aim.y
+	var pose := "u" if up > 0.92 else "uf" if up > 0.38 else "f" if up > -0.38 else "df" if up > -0.92 else "d"
 	var clip := "bw_aim_" + pose
 	if sprite.animation != StringName(clip):
 		sprite.play(clip)
@@ -1196,7 +1207,13 @@ func _try_ability(a: Ability) -> void:
 func _process_ability(delta: float) -> void:
 	if _ability == null or not _ability.process(self, delta):
 		_ability = null
-		state = State.IDLE
+		if state == State.ABILITY:  # it may have handed him on (a ledge grab)
+			state = State.IDLE
+
+
+## What he is aiming at, in the world: the mouse unless something set aim_at.
+func aim_point() -> Vector2:
+	return aim_at if aim_at != Vector2.INF else get_global_mouse_position()
 
 
 func is_running(a: Ability) -> bool:

@@ -284,6 +284,18 @@ func _draw() -> void:
 	if animation == &"sit_tree":
 		near = [lean + p("ua_f"), lean + p("ua_f") + p("la_f")]
 		far = [lean + p("ua_b"), lean + p("ua_b") + p("la_b")]
+	if animation == &"chain_throw":  # wound back, then flung out at the target
+		var k := smoothstep(0.06, 0.11, _time)
+		var w := smoothstep(0.0, 0.06, _time)
+		near = [lerpf(lerpf(near[0], 60.0, w), -100.0, k), lerpf(lerpf(near[1], -40.0, w), -106.0, k)]
+		far = [lerpf(far[0], 30.0, k), lerpf(far[1], -50.0, k)]
+	elif animation == &"chain_zip":  # both hands on the chain, hauled along it
+		var k := smoothstep(0.0, 0.08, _time)
+		near = [lerpf(-100.0, -140.0, k), lerpf(-106.0, -148.0, k)]
+		far = [lerpf(30.0, -126.0, k), lerpf(-50.0, -140.0, k)]
+	elif animation == &"wall_cling":  # one hand up the chain, the other braced
+		near = [-150.0, -164.0]
+		far = [-60.0, -110.0]
 	if animation == &"hang":  # both hands on the ledge above
 		near = [-163.0, -171.0]
 		far = [-153.0, -165.0]
@@ -306,7 +318,7 @@ func _draw() -> void:
 
 	# Sheath across the back: close to the body at rest, streaming out behind when he moves.
 	var mouth: Vector2 = high * SCABBARD
-	var moving := run or _base_name() in ["run", "jump", "apex", "fall", "dash", "double_jump", "down"]
+	var moving := run or _base_name() in ["run", "jump", "apex", "fall", "dash", "double_jump", "down", "chain_zip"]
 	var scythe := _is_scythe()
 	var walking := animation == &"walk"
 	if moving:
@@ -404,7 +416,7 @@ func _grip(waist: Vector2) -> Vector2:
 ## Hip position. In grounded moves he is settled so the lower foot really touches the floor.
 func _waist() -> Vector2:
 	var waist := WAIST + Vector2(p("hip_x"), p("hip_y")) * U
-	if _base_name() in ["run", "jump", "apex", "fall", "sit_tree", "dash", "double_jump", "hang", "climb", "spin", "down"] \
+	if _base_name() in ["run", "jump", "apex", "fall", "sit_tree", "dash", "double_jump", "hang", "climb", "spin", "down", "chain_zip", "wall_cling"] \
 			or animation in [&"f_plunge", &"f_drive", &"f_air", &"k_down", &"k_air"]:
 		return waist
 	# Whatever is lowest (a boot, or a knee when kneeling) rests on the floor.
@@ -470,6 +482,14 @@ func procedural_pose(clip: StringName, t: float) -> Dictionary:
 				return d
 	if clip == &"sit_tree":
 		return sit_pose(t)
+	if name.ends_with("wall_cling"):  # boots flat on the wall in front, knees bent
+		var w := sin(t * TAU / 1.4)
+		var d := {"th_f": -84.0 + w * 2.0, "sh_f": 70.0, "th_b": -56.0, "sh_b": 96.0, "torso": -16.0 + w, "head": -22.0, "hip_y": 0.0, "hip_x": 0.0}
+		for pre in CARRY:
+			if name.begins_with(pre):
+				d.merge(CARRY[pre], true)
+				d.merge({"two_hand": 0.0, "ua_b": -150.0, "la_b": -14.0, "sword": 330.0}, true)
+		return d
 	if clip == &"hang":  # dangling, with a slow sway
 		var w := sin(t * TAU / 1.6)
 		return {"th_f": -8.0 + w * 3.0, "sh_f": 26.0, "th_b": 10.0 + w * 3.0, "sh_b": 40.0, "torso": 2.0 + w, "head": -10.0, "hip_y": 0.0, "hip_x": 0.0}
@@ -633,6 +653,14 @@ func _add_moves(c: Dictionary, ready: Dictionary, k: Callable, move: Callable, s
 	c["heal"] = move.call(1.0, [[0.0, stand], [0.28, kneel, "out"], [0.62, kneel.merged({"torso": 10.0, "head": 10.0}, true)],
 		[1.0, kneel.merged({"torso": 4.0, "head": -14.0}, true), "out"]])
 
+	# The chain (Q): thrown with the free hand, then hauled along it or hanging on a wall.
+	var coil := {"torso": -8.0, "head": -10.0, "th_f": -26.0, "sh_f": 30.0, "th_b": 22.0, "sh_b": 14.0, "hip_y": 3.0, "hip_x": -2.0}
+	var hurl := {"torso": 18.0, "head": -14.0, "th_f": -48.0, "sh_f": 44.0, "th_b": 40.0, "sh_b": 10.0, "hip_y": 6.0, "hip_x": 5.0}
+	c["chain_throw"] = move.call(0.26, [[0.0, stand], [0.06, coil, "out"], [0.11, hurl, "snap"], [0.26, hurl.merged({"torso": 14.0}, true)]])
+	var haul := {"torso": 34.0, "head": -34.0, "th_f": -26.0, "sh_f": 50.0, "th_b": 30.0, "sh_b": 62.0, "hip_y": 0.0, "hip_x": 0.0}
+	c["chain_zip"] = move.call(0.3, [[0.0, hurl], [0.08, haul, "out"], [0.3, haul.merged({"torso": 38.0, "th_b": 38.0}, true)]])
+	c["wall_cling"] = {"loop": true, "procedural": true}
+
 	# Katana.
 	c["k_3"] = move.call(0.52, [[0.0, ready], [0.1, k.call(-14.0, 108.0, -4.0, -34.0, tall), "out"], [0.17, k.call(-22.0, 82.0, -8.0, -35.0, tall)],
 		[0.24, k.call(32.0, 318.0, 22.0, -10.0, wide), "snap"], [0.36, k.call(36.0, 346.0, 20.0, -5.0, low), "out"], [0.52, ready]])
@@ -718,6 +746,20 @@ func _add_moves(c: Dictionary, ready: Dictionary, k: Callable, move: Callable, s
 			c[pre + clip] = copy
 		for clip in ["idle", "run", "dash"]:
 			c[pre + clip] = {"loop": true, "procedural": true}
+		# The chain: the weapon stays in the near hand, the free hand throws.
+		var free := {"two_hand": 0.0}
+		for clip in ["chain_throw", "chain_zip"]:
+			var keys: Array = []
+			var arm: Array = {"chain_throw": [[0.0, 20.0, -30.0], [0.06, 60.0, -10.0], [0.11, -100.0, -6.0], [0.26, -98.0, -6.0]],  # la_b: bend at the elbow
+				"chain_zip": [[0.0, -98.0, -6.0], [0.08, -138.0, -8.0], [0.3, -140.0, -8.0]]}[clip]
+			for i in c[clip]["keys"].size():
+				var key: Array = c[clip]["keys"][i]
+				var hold: Dictionary = (key[1] as Dictionary).merged(carry, true).merged(free, true)
+				hold["ua_b"] = arm[i][1]
+				hold["la_b"] = arm[i][2]
+				keys.append([key[0], hold] + key.slice(2))
+			c[pre + clip] = {"length": c[clip]["length"], "keys": keys}
+		c[pre + "wall_cling"] = {"loop": true, "procedural": true}
 
 
 ## The gloved arm: up in front of the chest while the glove comes off, then thrust out.

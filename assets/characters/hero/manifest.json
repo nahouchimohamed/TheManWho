@@ -184,6 +184,58 @@
     ]
    }
   },
+  "bw_chain_throw": {
+   "frames": 13,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     98,
+     142
+    ],
+    "left": [
+     99,
+     142
+    ]
+   },
+   "anchor": {
+    "right": [
+     40.5,
+     139.0
+    ],
+    "left": [
+     58.5,
+     139.0
+    ]
+   }
+  },
+  "bw_chain_zip": {
+   "frames": 15,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     108,
+     143
+    ],
+    "left": [
+     109,
+     143
+    ]
+   },
+   "anchor": {
+    "right": [
+     54.5,
+     141.0
+    ],
+    "left": [
+     54.5,
+     141.0
+    ]
+   }
+  },
   "bw_dash": {
    "frames": 4,
    "columns": 4,
@@ -519,6 +571,32 @@
     "left": [
      39.5,
      137.0
+    ]
+   }
+  },
+  "bw_wall_cling": {
+   "frames": 14,
+   "columns": 8,
+   "fps": 10,
+   "loop": true,
+   "frame": {
+    "right": [
+     97,
+     125
+    ],
+    "left": [
+     97,
+     125
+    ]
+   },
+   "anchor": {
+    "right": [
+     40.5,
+     139.0
+    ],
+    "left": [
+     56.5,
+     139.0
     ]
    }
   },
@@ -1013,6 +1091,58 @@
     "left": [
      57.5,
      212.0
+    ]
+   }
+  },
+  "chain_throw": {
+   "frames": 13,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     100,
+     143
+    ],
+    "left": [
+     100,
+     143
+    ]
+   },
+   "anchor": {
+    "right": [
+     40.5,
+     140.0
+    ],
+    "left": [
+     59.5,
+     140.0
+    ]
+   }
+  },
+  "chain_zip": {
+   "frames": 15,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     105,
+     143
+    ],
+    "left": [
+     105,
+     143
+    ]
+   },
+   "anchor": {
+    "right": [
+     54.5,
+     141.0
+    ],
+    "left": [
+     50.5,
+     141.0
     ]
    }
   },
@@ -1875,6 +2005,58 @@
     ]
    }
   },
+  "kd_chain_throw": {
+   "frames": 13,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     132,
+     146
+    ],
+    "left": [
+     132,
+     146
+    ]
+   },
+   "anchor": {
+    "right": [
+     40.5,
+     143.0
+    ],
+    "left": [
+     91.5,
+     143.0
+    ]
+   }
+  },
+  "kd_chain_zip": {
+   "frames": 15,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     136,
+     145
+    ],
+    "left": [
+     136,
+     145
+    ]
+   },
+   "anchor": {
+    "right": [
+     54.5,
+     143.0
+    ],
+    "left": [
+     81.5,
+     143.0
+    ]
+   }
+  },
   "kd_dash": {
    "frames": 4,
    "columns": 4,
@@ -2132,6 +2314,32 @@
     "left": [
      93.5,
      145.0
+    ]
+   }
+  },
+  "kd_wall_cling": {
+   "frames": 14,
+   "columns": 8,
+   "fps": 10,
+   "loop": true,
+   "frame": {
+    "right": [
+     109,
+     125
+    ],
+    "left": [
+     109,
+     125
+    ]
+   },
+   "anchor": {
+    "right": [
+     38.5,
+     139.0
+    ],
+    "left": [
+     70.5,
+     139.0
     ]
    }
   },
@@ -2733,6 +2941,58 @@
     ]
    }
   },
+  "sp_chain_throw": {
+   "frames": 13,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     172,
+     143
+    ],
+    "left": [
+     172,
+     143
+    ]
+   },
+   "anchor": {
+    "right": [
+     40.5,
+     140.0
+    ],
+    "left": [
+     131.5,
+     140.0
+    ]
+   }
+  },
+  "sp_chain_zip": {
+   "frames": 15,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     176,
+     143
+    ],
+    "left": [
+     176,
+     143
+    ]
+   },
+   "anchor": {
+    "right": [
+     54.5,
+     141.0
+    ],
+    "left": [
+     121.5,
+     141.0
+    ]
+   }
+  },
   "sp_charge": {
    "frames": 26,
    "columns": 8,
@@ -3149,6 +3409,32 @@
     ]
    }
   },
+  "sp_wall_cling": {
+   "frames": 14,
+   "columns": 8,
+   "fps": 10,
+   "loop": true,
+   "frame": {
+    "right": [
+     114,
+     160
+    ],
+    "left": [
+     114,
+     160
+    ]
+   },
+   "anchor": {
+    "right": [
+     40.5,
+     139.0
+    ],
+    "left": [
+     73.5,
+     139.0
+    ]
+   }
+  },
   "swing": {
    "frames": 19,
    "columns": 8,
@@ -3277,6 +3563,32 @@
     "left": [
      34.5,
      140.0
+    ]
+   }
+  },
+  "wall_cling": {
+   "frames": 14,
+   "columns": 8,
+   "fps": 10,
+   "loop": true,
+   "frame": {
+    "right": [
+     89,
+     124
+    ],
+    "left": [
+     89,
+     124
+    ]
+   },
+   "anchor": {
+    "right": [
+     40.5,
+     138.0
+    ],
+    "left": [
+     48.5,
+     138.0
     ]
    }
   }
