@@ -920,6 +920,11 @@ func _process_attack(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, FRICTION * 0.5 * delta)  # the recoil slides
 	if elapsed >= from and elapsed <= to:
+		if _move.has("hits"):  # a flurry: the same foe can be cut once in each slice of the window
+			var slot := int((elapsed - from) / ((to - from) / float(_move["hits"])))
+			if slot != int(_move.get("_slot", 0)):
+				_move["_slot"] = slot
+				_hit_list.clear()
 		_cut_enemies()
 	if _move.has("streak") and elapsed >= from and not _move.has("_streak_from"):
 		_move["_streak_from"] = global_position

@@ -1250,6 +1250,734 @@
     ]
    }
   },
+  "dg_1": {
+   "frames": 15,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     131,
+     142
+    ],
+    "left": [
+     131,
+     142
+    ]
+   },
+   "anchor": {
+    "right": [
+     50.5,
+     139.0
+    ],
+    "left": [
+     80.5,
+     139.0
+    ]
+   }
+  },
+  "dg_2": {
+   "frames": 15,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     122,
+     142
+    ],
+    "left": [
+     122,
+     142
+    ]
+   },
+   "anchor": {
+    "right": [
+     50.5,
+     139.0
+    ],
+    "left": [
+     71.5,
+     139.0
+    ]
+   }
+  },
+  "dg_3": {
+   "frames": 21,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     134,
+     168
+    ],
+    "left": [
+     134,
+     168
+    ]
+   },
+   "anchor": {
+    "right": [
+     51.5,
+     165.0
+    ],
+    "left": [
+     82.5,
+     165.0
+    ]
+   }
+  },
+  "dg_air": {
+   "frames": 20,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     167,
+     167
+    ],
+    "left": [
+     167,
+     167
+    ]
+   },
+   "anchor": {
+    "right": [
+     83.5,
+     154.0
+    ],
+    "left": [
+     83.5,
+     154.0
+    ]
+   }
+  },
+  "dg_apex": {
+   "frames": 13,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     96,
+     135
+    ],
+    "left": [
+     96,
+     135
+    ]
+   },
+   "anchor": {
+    "right": [
+     43.5,
+     140.0
+    ],
+    "left": [
+     52.5,
+     140.0
+    ]
+   }
+  },
+  "dg_chain_throw": {
+   "frames": 13,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     103,
+     142
+    ],
+    "left": [
+     103,
+     142
+    ]
+   },
+   "anchor": {
+    "right": [
+     40.5,
+     139.0
+    ],
+    "left": [
+     62.5,
+     139.0
+    ]
+   }
+  },
+  "dg_chain_zip": {
+   "frames": 15,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     112,
+     143
+    ],
+    "left": [
+     112,
+     143
+    ]
+   },
+   "anchor": {
+    "right": [
+     54.5,
+     141.0
+    ],
+    "left": [
+     57.5,
+     141.0
+    ]
+   }
+  },
+  "dg_counter": {
+   "frames": 23,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     159,
+     135
+    ],
+    "left": [
+     159,
+     135
+    ]
+   },
+   "anchor": {
+    "right": [
+     52.5,
+     132.0
+    ],
+    "left": [
+     106.5,
+     132.0
+    ]
+   }
+  },
+  "dg_dash": {
+   "frames": 4,
+   "columns": 4,
+   "fps": 24,
+   "loop": true,
+   "frame": {
+    "right": [
+     105,
+     119
+    ],
+    "left": [
+     105,
+     119
+    ]
+   },
+   "anchor": {
+    "right": [
+     52.5,
+     110.0
+    ],
+    "left": [
+     52.5,
+     110.0
+    ]
+   }
+  },
+  "dg_double_jump": {
+   "frames": 17,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     136,
+     145
+    ],
+    "left": [
+     136,
+     145
+    ]
+   },
+   "anchor": {
+    "right": [
+     68.5,
+     140.0
+    ],
+    "left": [
+     67.5,
+     140.0
+    ]
+   }
+  },
+  "dg_down": {
+   "frames": 19,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     97,
+     142
+    ],
+    "left": [
+     97,
+     142
+    ]
+   },
+   "anchor": {
+    "right": [
+     43.5,
+     138.0
+    ],
+    "left": [
+     53.5,
+     138.0
+    ]
+   }
+  },
+  "dg_fall": {
+   "frames": 8,
+   "columns": 8,
+   "fps": 12,
+   "loop": true,
+   "frame": {
+    "right": [
+     96,
+     141
+    ],
+    "left": [
+     96,
+     141
+    ]
+   },
+   "anchor": {
+    "right": [
+     43.5,
+     140.0
+    ],
+    "left": [
+     52.5,
+     140.0
+    ]
+   }
+  },
+  "dg_finisher": {
+   "frames": 49,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     162,
+     159
+    ],
+    "left": [
+     162,
+     159
+    ]
+   },
+   "anchor": {
+    "right": [
+     51.5,
+     156.0
+    ],
+    "left": [
+     110.5,
+     156.0
+    ]
+   }
+  },
+  "dg_finisher_air": {
+   "frames": 44,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     152,
+     159
+    ],
+    "left": [
+     152,
+     159
+    ]
+   },
+   "anchor": {
+    "right": [
+     67.5,
+     138.0
+    ],
+    "left": [
+     84.5,
+     138.0
+    ]
+   }
+  },
+  "dg_heavy": {
+   "frames": 35,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     163,
+     138
+    ],
+    "left": [
+     163,
+     138
+    ]
+   },
+   "anchor": {
+    "right": [
+     55.5,
+     134.0
+    ],
+    "left": [
+     107.5,
+     134.0
+    ]
+   }
+  },
+  "dg_heavy_hold": {
+   "frames": 16,
+   "columns": 8,
+   "fps": 12,
+   "loop": true,
+   "frame": {
+    "right": [
+     93,
+     116
+    ],
+    "left": [
+     93,
+     116
+    ]
+   },
+   "anchor": {
+    "right": [
+     55.5,
+     112.0
+    ],
+    "left": [
+     37.5,
+     112.0
+    ]
+   }
+  },
+  "dg_hurt": {
+   "frames": 15,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     116,
+     144
+    ],
+    "left": [
+     116,
+     144
+    ]
+   },
+   "anchor": {
+    "right": [
+     63.5,
+     140.0
+    ],
+    "left": [
+     52.5,
+     140.0
+    ]
+   }
+  },
+  "dg_idle": {
+   "frames": 20,
+   "columns": 8,
+   "fps": 12.5,
+   "loop": true,
+   "frame": {
+    "right": [
+     83,
+     142
+    ],
+    "left": [
+     83,
+     142
+    ]
+   },
+   "anchor": {
+    "right": [
+     30.5,
+     139.0
+    ],
+    "left": [
+     52.5,
+     139.0
+    ]
+   }
+  },
+  "dg_jump": {
+   "frames": 15,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     97,
+     145
+    ],
+    "left": [
+     97,
+     145
+    ]
+   },
+   "anchor": {
+    "right": [
+     44.5,
+     141.0
+    ],
+    "left": [
+     52.5,
+     141.0
+    ]
+   }
+  },
+  "dg_land": {
+   "frames": 11,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     101,
+     144
+    ],
+    "left": [
+     101,
+     144
+    ]
+   },
+   "anchor": {
+    "right": [
+     48.5,
+     140.0
+    ],
+    "left": [
+     52.5,
+     140.0
+    ]
+   }
+  },
+  "dg_parry": {
+   "frames": 14,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     106,
+     155
+    ],
+    "left": [
+     106,
+     155
+    ]
+   },
+   "anchor": {
+    "right": [
+     52.5,
+     152.0
+    ],
+    "left": [
+     53.5,
+     152.0
+    ]
+   }
+  },
+  "dg_run": {
+   "frames": 16,
+   "columns": 8,
+   "fps": 33.1,
+   "loop": true,
+   "frame": {
+    "right": [
+     97,
+     145
+    ],
+    "left": [
+     97,
+     145
+    ]
+   },
+   "anchor": {
+    "right": [
+     54.5,
+     139.0
+    ],
+    "left": [
+     42.5,
+     139.0
+    ]
+   }
+  },
+  "dg_run_start": {
+   "frames": 7,
+   "columns": 7,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     104,
+     143
+    ],
+    "left": [
+     104,
+     143
+    ]
+   },
+   "anchor": {
+    "right": [
+     47.5,
+     139.0
+    ],
+    "left": [
+     56.5,
+     139.0
+    ]
+   }
+  },
+  "dg_run_stop": {
+   "frames": 12,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     103,
+     144
+    ],
+    "left": [
+     103,
+     144
+    ]
+   },
+   "anchor": {
+    "right": [
+     51.5,
+     140.0
+    ],
+    "left": [
+     51.5,
+     140.0
+    ]
+   }
+  },
+  "dg_rush": {
+   "frames": 20,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     155,
+     142
+    ],
+    "left": [
+     155,
+     142
+    ]
+   },
+   "anchor": {
+    "right": [
+     51.5,
+     139.0
+    ],
+    "left": [
+     103.5,
+     139.0
+    ]
+   }
+  },
+  "dg_turn": {
+   "frames": 7,
+   "columns": 7,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     103,
+     141
+    ],
+    "left": [
+     103,
+     141
+    ]
+   },
+   "anchor": {
+    "right": [
+     50.5,
+     137.0
+    ],
+    "left": [
+     52.5,
+     137.0
+    ]
+   }
+  },
+  "dg_up": {
+   "frames": 18,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     103,
+     187
+    ],
+    "left": [
+     103,
+     187
+    ]
+   },
+   "anchor": {
+    "right": [
+     50.5,
+     183.0
+    ],
+    "left": [
+     52.5,
+     183.0
+    ]
+   }
+  },
+  "dg_wall_cling": {
+   "frames": 14,
+   "columns": 8,
+   "fps": 10,
+   "loop": true,
+   "frame": {
+    "right": [
+     89,
+     129
+    ],
+    "left": [
+     89,
+     129
+    ]
+   },
+   "anchor": {
+    "right": [
+     40.5,
+     143.0
+    ],
+    "left": [
+     48.5,
+     143.0
+    ]
+   }
+  },
   "double_jump": {
    "frames": 17,
    "columns": 8,
@@ -3873,6 +4601,16 @@
    ]
   ],
   "kd_run": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    8,
+    "footstep"
+   ]
+  ],
+  "dg_run": [
    [
     0,
     "footstep"

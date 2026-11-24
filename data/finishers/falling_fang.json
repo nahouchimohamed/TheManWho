@@ -1,0 +1,38 @@
+{
+	"enabled": true,
+	"name": "Falling Fang",
+	"kinds": [
+		"shade",
+		"boss",
+		"crawler",
+		"flyer"
+	],
+	"weapon": "daggers",
+	"order": 41,
+	"clip": "dg_finisher_air",
+	"time": 0.9,
+	"hit": 0.4,
+	"fx": "vertical",
+	"react": "slam",
+	"zoom": 1.24,
+	"shake": 2.8,
+	"stop": 0.2,
+	"path": [
+		[
+			0.18,
+			-26,
+			-70
+		],
+		[
+			0.34,
+			-20,
+			0
+		],
+		[
+			0.9,
+			-30,
+			0
+		]
+	],
+	"needs": "air"
+}

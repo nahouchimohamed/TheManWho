@@ -1,0 +1,39 @@
+{
+	"enabled": true,
+	"clip": "dg_heavy",
+	"length": 0.72,
+	"active": [
+		0.04,
+		0.5
+	],
+	"cancel": 0.56,
+	"damage": 8,
+	"posture": 11,
+	"box": [
+		96,
+		70
+	],
+	"offset": [
+		34,
+		-36
+	],
+	"knock": [
+		60,
+		0
+	],
+	"recoil": 70,
+	"stop": 0.03,
+	"shake": 0.7,
+	"lunge": [
+		640,
+		0.04,
+		0.46
+	],
+	"fx": "spark",
+	"color": "#cdb4ff",
+	"sound": "swing",
+	"pitch": 1.25,
+	"hits": 7,
+	"ghosts": true,
+	"streak": "#b99cff"
+}

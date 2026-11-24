@@ -1,0 +1,20 @@
+{
+	"enabled": true,
+	"name": "Twin Daggers",
+	"order": 3,
+	"color": "#b99cff",
+	"prefix": "dg_",
+	"combo": [
+		"dagger_1",
+		"dagger_2",
+		"dagger_3"
+	],
+	"up": "dagger_up",
+	"down": "dagger_down",
+	"air": "dagger_air",
+	"dash": "dagger_dash",
+	"counter": "dagger_counter",
+	"heavy": "dagger_heavy",
+	"heavy_hold": "dg_heavy_hold",
+	"note": "Fast and close. Hold strike to crouch, let go to blink through them cutting."
+}
