@@ -5,9 +5,6 @@
 [node name="Ally" type="Node2D"]
 script = ExtResource("1_ally")
 
-[node name="Sprite2D" type="Sprite2D" parent="."]
-z_index = 1
-
 [node name="Label" type="Label" parent="."]
 offset_left = -40.0
 offset_top = -100.0
