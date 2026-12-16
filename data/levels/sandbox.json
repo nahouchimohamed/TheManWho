@@ -1,19 +1,111 @@
 {
  "_doc": "The sandbox: a flat practice yard for trying moves on dummies (scripts/sandbox.gd). Same format as ridge.json.",
  "name": "Sandbox",
- "bounds": [-420, -700, 2000, 1000],
+ "bounds": [
+  -420,
+  -700,
+  2000,
+  1000
+ ],
  "kill_y": 900,
- "spawn": [300, 400],
+ "spawn": [
+  300,
+  400
+ ],
  "solids": [
-  {"id": "yard", "rect": [-400, 400, 2400, 700]},
-  {"id": "perch", "rect": [980, 300, 150, 28], "floating": true},
-  {"id": "perch_high", "rect": [1220, 220, 150, 28], "floating": true}
+  {
+   "id": "yard",
+   "rect": [
+    -400,
+    400,
+    2400,
+    700
+   ]
+  },
+  {
+   "id": "perch",
+   "rect": [
+    980,
+    300,
+    150,
+    28
+   ],
+   "floating": true
+  },
+  {
+   "id": "perch_high",
+   "rect": [
+    1220,
+    220,
+    150,
+    28
+   ],
+   "floating": true
+  },
+  {
+   "id": "cliff",
+   "rect": [
+    1560,
+    40,
+    140,
+    360
+   ],
+   "floating": true
+  },
+  {
+   "id": "high_ledge",
+   "rect": [
+    1300,
+    60,
+    120,
+    24
+   ],
+   "floating": true
+  }
  ],
  "hazards": [
-  {"id": "pogo_thorns", "rect": [-220, 384, 240, 16]}
+  {
+   "id": "pogo_thorns",
+   "rect": [
+    -220,
+    384,
+    240,
+    16
+   ]
+  }
  ],
  "walls": [
-  {"id": "left", "rect": [-440, -700, 60, 1100]},
-  {"id": "right", "rect": [1900, -700, 100, 1100]}
+  {
+   "id": "left",
+   "rect": [
+    -440,
+    -700,
+    60,
+    1100
+   ]
+  },
+  {
+   "id": "right",
+   "rect": [
+    1900,
+    -700,
+    100,
+    1100
+   ]
+  }
+ ],
+ "grapples": [
+  [
+   700,
+   170
+  ],
+  [
+   900,
+   110
+  ],
+  [
+   1150,
+   60
+  ]
  ]
 }

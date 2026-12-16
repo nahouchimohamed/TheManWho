@@ -26,6 +26,7 @@ var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 
 
 func _ready() -> void:
+	add_to_group("combatants")
 	health = max_health
 	posture = 0.0
 	_base_modulate = modulate

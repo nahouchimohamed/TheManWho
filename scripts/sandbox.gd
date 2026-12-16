@@ -11,7 +11,7 @@ extends "res://scripts/ridge.gd"
 
 const SANDBOX_PATH := "res://data/levels/sandbox.json"
 const KEYS := {KEY_1: "shade", KEY_2: "crawler", KEY_3: "flyer", KEY_4: "boss"}
-const HELP := "1-4 dummies · B break · T fight back · X clear · V slow · P freeze · O step · H hitboxes · M moves · Tab weapons · Esc menu"
+const HELP := "1-4 dummies · B break · T fight back · X clear · V slow · P freeze · O step · H hitboxes · M moves · Tab weapons · Q chain · Esc menu"
 const RESPAWN_AFTER := 2.0
 const Tools := preload("res://scripts/sandbox_tools.gd")
 

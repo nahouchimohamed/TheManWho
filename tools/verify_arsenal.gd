@@ -47,6 +47,7 @@ func _reset(weapon: String) -> void:
 	p.velocity = Vector2.ZERO
 	p.facing = 1
 	await _frames(20)
+	p.aim_at = Vector2.INF
 	p.set_weapon(weapon)
 	p._combo_left = 0.0
 	await _frames(20)
@@ -72,10 +73,10 @@ func _initialize() -> void:
 	p = box.player
 	var lib = load("res://scripts/moves/move_library.gd")
 
-	_check(lib.wheel().map(func (w): return w["id"]) == ["katana", "spear", "bow", "chain"], "the wheel lists four weapons")
+	_check(lib.wheel().map(func (w): return w["id"]) == ["katana", "spear", "bow"], "the wheel lists the weapons (the chain is its own button)")
 
 	# Melee combos.
-	for row in [["katana", ["swing", "swing_b", "k_3"], 60.0], ["spear", ["sp_1", "sp_2", "sp_3"], 100.0], ["chain", ["ch_1", "ch_2", "ch_throw"], 90.0]]:
+	for row in [["katana", ["swing", "swing_b", "k_3"], 60.0], ["spear", ["sp_1", "sp_2", "sp_3"], 100.0]]:
 		await _reset(row[0])
 		_check(p.weapon == row[0], "%s in hand" % row[0])
 		var foe = await _dummy("shade", row[2])
@@ -166,6 +167,7 @@ func _initialize() -> void:
 	await _reset("bow")
 	var target = await _dummy("shade", 260.0)
 	var had: int = p.arrows
+	p.aim_at = Vector2(target.global_position.x, p.global_position.y - 40.0)  # the mouse, in a real game
 	Input.action_press("attack")
 	await _frames(40)
 	await _shot("bow_draw")
@@ -175,31 +177,50 @@ func _initialize() -> void:
 	await _frames(40)
 	_check(target.health < 999.0, "an arrow hits at range (%.0f damage)" % (999.0 - target.health))
 	_check(p.arrows == had - 1, "and costs one arrow")
-	Input.action_press("move_up")
+	p.aim_at = p.global_position + Vector2(10, -400)
 	Input.action_press("attack")
 	await _frames(20)
-	_check(String(p.sprite.animation) == "bw_aim_u", "W aims upward (%s)" % p.sprite.animation)
+	_check(String(p.sprite.animation) == "bw_aim_u", "the bow follows the mouse upward (%s)" % p.sprite.animation)
 	await _shot("bow_up")
 	Input.action_release("attack")
-	Input.action_release("move_up")
 	await _frames(30)
 	p.arrows = 0
 	await _tap("attack")
 	_check(p.state == p.State.IDLE, "no arrows, no shot")
 
-	# Chain pulls the small to him.
-	await _reset("chain")
-	p._combo = 1
-	p._combo_left = 1.0
-	var bug = await _dummy("crawler", 190.0)
-	var gap: float = absf(bug.global_position.x - p.global_position.x)
-	p._combo = 1
-	p._combo_left = 1.0
-	await _tap("attack")
-	await _frames(14)
-	await _shot("chain_throw")
+	# The chain (Q): toward the aim point, whatever is in hand.
+	await _reset("spear")
+	p.global_position = Vector2(560, 394)
+	await _frames(10)
+	p.aim_at = Vector2(700, 170)
+	await _tap("chain")
+	var top := 999.0
+	for i in 50:
+		await physics_frame
+		top = minf(top, p.global_position.y)
+	await _shot("chain_ring")
+	_check(top < 200.0, "the chain hauls him up to a ring (highest %.0f)" % top)
+	await _reset("katana")
+	p.global_position = Vector2(1400, 394)
+	await _frames(10)
+	p.aim_at = Vector2(1600, 250)
+	await _tap("chain")
 	await _frames(30)
-	_check(absf(bug.global_position.x - p.global_position.x) < gap - 60.0, "the thrown sickle drags a crawler in (%.0f -> %.0f)" % [gap, absf(bug.global_position.x - p.global_position.x)])
+	await _shot("chain_wall")
+	_check(String(p.sprite.animation).ends_with("wall_cling") and not p.is_on_floor(), "it hooks a wall and he clings (%s)" % p.sprite.animation)
+	await _tap("jump")
+	await _frames(8)
+	_check(p.velocity.x < -200.0 and p.velocity.y < 0.0, "and jumps off it")
+	await _frames(60)
+	await _reset("bow")
+	p.global_position = Vector2(300, 394)
+	var bug = await _dummy("crawler", 250.0)
+	var gap: float = absf(bug.global_position.x - p.global_position.x)
+	p.aim_at = bug.global_position + Vector2(0, -10)
+	await _tap("chain")
+	await _frames(40)
+	_check(absf(bug.global_position.x - p.global_position.x) < gap - 120.0, "it drags a crawler in (%.0f -> %.0f)" % [gap, absf(bug.global_position.x - p.global_position.x)])
+	p.aim_at = Vector2.INF
 
 	# Swapping mid-cut flows into the new weapon; tap swaps back.
 	await _reset("katana")
@@ -234,7 +255,7 @@ func _initialize() -> void:
 	_check(p.health > 70.0, "holding heal closes wounds (%.0f)" % p.health)
 
 	# Each weapon's own deathblow, and the two special ones.
-	for row in [["katana", "f_"], ["spear", "sp_finisher"], ["bow", "bw_finisher"], ["chain", "ch_finisher"], ["air", "f_air"], ["parry", "f_counter"]]:
+	for row in [["katana", "f_"], ["spear", "sp_finisher"], ["bow", "bw_finisher"], ["air", "f_air"], ["parry", "f_counter"]]:
 		var weapon: String = row[0] if row[0] in ["katana", "spear", "bow", "chain"] else "katana"
 		await _reset(weapon)
 		var victim = await _dummy("shade", 70.0)
@@ -297,7 +318,7 @@ func _initialize() -> void:
 	await _tap("attack")
 	await _frames(1)
 	_check(String(p.sprite.animation) == "k_3", "a switched-off cut drops out of the combo (%s)" % p.sprite.animation)
-	_check(lib.wheel().size() == 3, "a switched-off weapon leaves the wheel")
+	_check(lib.wheel().size() == 2, "a switched-off weapon leaves the wheel")
 	lib.toggle("moves", "katana_2")
 	lib.toggle("weapons", "bow")
 
