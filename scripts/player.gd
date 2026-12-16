@@ -45,6 +45,7 @@ signal weapon_changed(id: String)
 signal arrows_changed(left: int, most: int)
 
 const Arrow := preload("res://scripts/weapons/arrow.gd")
+const ChainFx := preload("res://scripts/weapons/chain_fx.gd")
 const WeaponWheel := preload("res://scripts/ui/weapon_wheel.gd")
 
 enum State { IDLE, ATTACK, DEFLECT, HURT, DEATHBLOW, DEAD, DASH, HANG, CLIMB, ABILITY, AIM }
@@ -508,9 +509,9 @@ func _play_locomotion_anim(dir: float) -> void:
 		if now.ends_with("double_jump") and sprite.is_playing():
 			return
 		if velocity.y < -140.0:
-			_play_anim("jump")
+			_hold_anim("jump")
 		elif velocity.y < 110.0 and sprite.has_anim(_art("apex")):
-			_play_anim("apex")
+			_hold_anim("apex")
 		else:
 			_play_anim("fall")
 		return
@@ -531,6 +532,12 @@ func _play_locomotion_anim(dir: float) -> void:
 			_play_anim("run")
 	else:
 		_play_anim("idle")
+
+
+## A one-shot that stays on its last frame until something else is wanted.
+func _hold_anim(anim: String) -> void:
+	if sprite.animation != StringName(_art(anim)):
+		sprite.play(_art(anim), true)
 
 
 func _play_once(anim: String) -> void:
@@ -659,22 +666,40 @@ func _start_move(m: Dictionary) -> void:
 	sprite.flip_h = facing < 0
 	var clip := str(m["clip"])
 	sprite.play(clip if sprite.has_anim(clip) else "swing", true)
+	if m.get("chain", false):  # the sickle flies to the far end of the hitbox
+		var reach := Vector2(float(m["offset"][0]), float(m["offset"][1]))
+		var half := Vector2(float(m["box"][0]), float(m["box"][1])) * 0.5
+		var up := absf(reach.y) > absf(reach.x)
+		var tip := reach + (Vector2(0, -half.y + 14.0) if up else Vector2(half.x - 14.0, 0))
+		_throw_chain(Vector2(14, -62) if up else Vector2(26, -44), tip, float(m["active"][0]) - 0.04, float(m["active"][1]) - float(m["active"][0]))
 	SFX.play(str(m.get("sound", "swing")), float(m.get("pitch", 1.0)) * randf_range(0.94, 1.06))
 
 
+func _throw_chain(hand: Vector2, tip: Vector2, delay: float, hold: float) -> void:
+	var fx := ChainFx.new()
+	fx.from = Vector2(hand.x * facing, hand.y)
+	fx.to = Vector2(tip.x * facing, tip.y)
+	fx.delay = delay
+	fx.hold = hold
+	fx.z_index = 4
+	add_child(fx)
+
+
 ## Holding strike charges; letting go after CHARGE_TIME releases the charged blow.
-func _tick_charge(delta: float) -> bool:
+func _tick_charge(delta: float, free: bool = true) -> bool:
 	if Input.is_action_pressed("attack"):
 		var before := _charge
 		_charge += delta
 		if before < CHARGE_TIME and _charge >= CHARGE_TIME:
-			SlashFx.spawn(self, "ring", global_position + Vector2(0, -40), facing).color = Color(str(current_weapon().get("color", "#ffffff")))
+			SlashFx.spawn(self, "swap", global_position + Vector2(0, -40), facing).color = Color(str(current_weapon().get("color", "#ffffff")))
 			SFX.play("telegraph", 1.6)
 		return false
 	var ready := _charge >= CHARGE_TIME
+	if ready and not free:
+		return false  # let go mid-swing: it comes out as soon as the swing allows
 	_charge = -1.0
 	var m := MoveLib.move(current_weapon().get("charge", ""))
-	if ready and not m.is_empty() and state == State.IDLE:
+	if ready and not m.is_empty():
 		_start_move(m)
 		return true
 	return false
@@ -770,6 +795,8 @@ func _process_attack(delta: float) -> void:
 	if elapsed >= from and elapsed <= to:
 		_cut_enemies()
 
+	if _charge >= 0.0 and _tick_charge(delta, elapsed >= cancel):  # holding on charges through the swing
+		return
 	if Input.is_action_just_pressed("attack") and elapsed > 0.03:
 		_queued = true
 	if Input.is_action_just_pressed("deflect") and (elapsed < from or elapsed >= cancel):
@@ -831,12 +858,13 @@ func _process_aim(delta: float) -> void:
 	var before := _drawn
 	_drawn += delta
 	if before < float(bow["full_draw"]) and _drawn >= float(bow["full_draw"]):
-		SlashFx.spawn(self, "ring", global_position + Vector2(facing * 16, -46), facing).color = Color(str(current_weapon().get("color")))
+		SlashFx.spawn(self, "swap", global_position + Vector2(facing * 16, -46), facing).color = Color(str(current_weapon().get("color")))
 		SFX.play("ui_move", 1.7)
 	if is_on_floor():
 		velocity.x = move_toward(velocity.x, 0.0, FRICTION * delta)
 	else:
-		velocity.y = minf(velocity.y, 90.0)  # he hangs a moment while aiming
+		if _drawn < 0.9:
+			velocity.y = minf(velocity.y, 90.0)  # he hangs a moment while aiming
 	_try_jump()
 	if Input.is_action_just_pressed("deflect"):
 		_start_deflect()
@@ -1036,6 +1064,9 @@ func _start_deathblow() -> void:
 	sprite.flip_h = facing < 0
 	var clip := str(current_weapon().get("finisher_clip", finisher["clip"]))
 	sprite.play(clip if sprite.has_anim(clip) else "deathblow", true)
+	if clip == "ch_finisher":
+		var gap := absf(_deathblow_end.x - global_position.x)
+		_throw_chain(Vector2(26, -44), Vector2(maxf(gap, 80.0), -40), 0.22, 0.14)
 	SFX.play("deathblow")
 	requested_deathblow.emit()
 

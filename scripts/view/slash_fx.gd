@@ -94,9 +94,12 @@ func _draw() -> void:
 		"swap":  # a weapon change: a quick closing ring of its colour
 			draw_arc(Vector2.ZERO, 62.0 * (1.0 - u) + 6.0, u * 5.0, u * 5.0 + TAU * 0.8, 32, Color(color, 1.0 - u), 5.0 * (1.0 - u) + 1.0, true)
 		"spark":  # a normal hit: a hard white star and a few streaks thrown onward
-			var k := clampf(_t / 0.16, 0.0, 1.0)
-			if k < 1.0:
-				draw_circle(Vector2.ZERO, 13.0 * (1.0 - k), Color(1, 1, 1, 1.0 - k))
+			var k := clampf(_t / 0.11, 0.0, 1.0)
+			if k < 1.0:  # a four-pointed glint, gone in a tenth of a second
+				for i in 4:
+					var d := Vector2.from_angle(i * PI / 2.0 + 0.35)
+					var long := (24.0 if i % 2 == 0 else 14.0) * (1.0 - k * 0.5)
+					draw_colored_polygon(PackedVector2Array([d.orthogonal() * 3.0, d * long, -d.orthogonal() * 3.0]), Color(1, 1, 1, 1.0 - k))
 			for i in 7:
 				var a := (i - 3) * 0.34 + (PI if dir < 0.0 else 0.0)
 				var d := Vector2.from_angle(a)

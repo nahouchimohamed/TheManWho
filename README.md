@@ -22,12 +22,34 @@ Keep the project folder together (the exe expects assets next to `build/`).
 
 ### Controls
 
-- **A / D** — move
-- **Space** — jump
-- **LMB** — swing
+- **A / D** — move · **W / S** — aim up / down
+- **Space** — jump (twice) · **Shift** — dash
+- **LMB** — strike (tap again to combo; hold with the spear to charge, with the bow to draw)
+  - W + strike cuts upward; S + strike in the air bounces off enemies and thorns
+  - strike out of a dash, or straight after a parry, for a stronger blow
 - **RMB** — parry (time it as the enemy telegraphs)
+- **Tab** — tap: previous weapon · hold: weapon wheel (katana, spear, bow, chain sickle)
+- **R** — scythe (full bar) · **F** — life drain (half) · hold **C** — heal (half)
 - **E** — deathblow / execute / take the blade
 - **Q** — spare (when the Ashen Blade's posture breaks the second time)
+
+## Adding, removing and restyling moves
+
+Each one is its own file. Delete the file, or set `"enabled": false`, to remove it.
+
+| Folder | One file is | What you can change |
+| --- | --- | --- |
+| `data/weapons/` | a weapon on the wheel | its combo, up / down / dash / charge moves, colour |
+| `data/moves/` | one attack | animation, timing, hitbox, damage, knockback, hit freeze, effect, colour |
+| `data/finishers/` | one deathblow | enemies, weapon, animation, when it lands, camera beat, path |
+| `scripts/abilities/` | one power (drain, heal, scythe) | everything about it |
+
+To restyle a move, redraw its sheet in `assets/characters/hero/` or point its `"clip"`
+at another one. The animations are keyed in `design/hero/puppet.gd`; render with
+`render_anim.gd -- hero`, then `python export.py hero`.
+
+The **Sandbox** (title menu) has slow motion (V), freeze and step (P, O), hitboxes (H)
+and on / off switches for every weapon, move and finisher (M).
 
 ## The Ridge (tutorial)
 
@@ -106,4 +128,5 @@ still play with a given set.
 ## Checks
 
 - `Godot_v4.3-stable_win64_console.exe --headless --path . -s res://tools/verify_endings.gd` plays all four paths and checks each ending.
+- `tools/verify_arsenal.gd` (run the same way) tries every weapon and new move in the sandbox.
 - `Godot_v4.3-stable_win64_console.exe --path . -s res://tools/capture_beats.gd -- <folder>` saves a screenshot of each beat and of the credits.
