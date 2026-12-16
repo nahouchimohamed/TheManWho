@@ -1,0 +1,158 @@
+{
+ "format": 1,
+ "facing": "right",
+ "anims": {
+  "broken": {
+   "frames": 24,
+   "columns": 8,
+   "fps": 20,
+   "loop": true
+  },
+  "dead": {
+   "frames": 27,
+   "columns": 8,
+   "fps": 30,
+   "loop": false
+  },
+  "idle": {
+   "frames": 48,
+   "columns": 8,
+   "fps": 16.8,
+   "loop": true
+  },
+  "strike": {
+   "frames": 9,
+   "columns": 8,
+   "fps": 30,
+   "loop": false
+  },
+  "telegraph": {
+   "frames": 15,
+   "columns": 8,
+   "fps": 30,
+   "loop": false
+  },
+  "walk": {
+   "frames": 24,
+   "columns": 8,
+   "fps": 24,
+   "loop": true
+  }
+ },
+ "aliases": {},
+ "alternate": {},
+ "sides": [
+  "right"
+ ],
+ "zones": {
+  "jacket": {
+   "id": 1,
+   "color": [
+    118,
+    116,
+    122
+   ],
+   "ref": [
+    118,
+    116,
+    122
+   ]
+  },
+  "trim": {
+   "id": 2,
+   "color": [
+    150,
+    28,
+    26
+   ],
+   "ref": [
+    150,
+    28,
+    26
+   ]
+  },
+  "pants": {
+   "id": 3,
+   "color": [
+    58,
+    57,
+    64
+   ],
+   "ref": [
+    58,
+    57,
+    64
+   ]
+  },
+  "boots": {
+   "id": 4,
+   "color": [
+    40,
+    39,
+    44
+   ],
+   "ref": [
+    40,
+    39,
+    44
+   ]
+  },
+  "glove": {
+   "id": 5,
+   "color": [
+    40,
+    39,
+    44
+   ],
+   "ref": [
+    40,
+    39,
+    44
+   ]
+  },
+  "hair": {
+   "id": 6,
+   "color": [
+    232,
+    232,
+    236
+   ],
+   "ref": [
+    232,
+    232,
+    236
+   ]
+  }
+ },
+ "sounds": {
+  "walk": [
+   [
+    0,
+    "footstep"
+   ],
+   [
+    12,
+    "footstep"
+   ]
+  ],
+  "dead": [
+   [
+    13,
+    "land"
+   ]
+  ]
+ },
+ "frame": {
+  "right": [
+   238,
+   228
+  ]
+ },
+ "anchor": {
+  "right": [
+   91.0,
+   204.3
+  ]
+ },
+ "scale": 0.6667
+}

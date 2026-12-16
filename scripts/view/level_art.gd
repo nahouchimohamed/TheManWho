@@ -8,6 +8,8 @@ extends Node2D
 ##                            (ground_y, torii_x, villager_x, boss_x, ...)
 ##   set_mood(name, amount) - "dim" darkens the world (villager's death)
 ##   make_pickup(id, pos)   - the visual for a pickup the gameplay spawns
+##   event(name, data)      - a level moment the art may show: "gate_open" {id},
+##                            "checkpoint" {id}, "shrine_rest" {id} (optional to handle)
 
 var _mood: CanvasModulate
 
@@ -17,7 +19,9 @@ func build(arena: Node2D, _layout: Dictionary) -> void:
 	_mood.name = "Mood"
 	_mood.color = Color.WHITE
 	arena.add_child(_mood)
-	if get_script() == LevelArt:
+	if get_script() == LevelArt and _layout.has("solids"):
+		_greybox_rects(arena, _layout)
+	elif get_script() == LevelArt:
 		# Greybox: just a floor, so the level stays readable with no art at all.
 		var floor_rect := ColorRect.new()
 		floor_rect.color = Color(0.45, 0.45, 0.48)
@@ -25,6 +29,28 @@ func build(arena: Node2D, _layout: Dictionary) -> void:
 		floor_rect.size = Vector2(4200, 800)
 		floor_rect.z_index = -1
 		arena.add_child(floor_rect)
+
+
+## Greybox for levels described by rects (data/levels/*.json).
+func _greybox_rects(arena: Node2D, layout: Dictionary) -> void:
+	var groups := {"solids": Color(0.45, 0.45, 0.48), "hazards": Color(0.7, 0.2, 0.2), "gates": Color(0.3, 0.3, 0.34)}
+	for key in groups:
+		for item in layout.get(key, []):
+			var r: Array = item["rect"]
+			var c := ColorRect.new()
+			c.color = groups[key]
+			c.position = Vector2(r[0], r[1])
+			c.size = Vector2(r[2], r[3])
+			c.z_index = -1
+			c.name = "Grey_" + str(item.get("id", key))
+			arena.add_child(c)
+
+
+func event(name: StringName, data: Dictionary = {}) -> void:
+	if name == &"gate_open":
+		var g := get_parent().get_node_or_null("Grey_" + str(data.get("id", "")))
+		if g:
+			g.queue_free()
 
 
 func set_mood(mood: String, amount: float, seconds: float = 1.2) -> void:

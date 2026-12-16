@@ -53,6 +53,9 @@ static func make_view(role: String) -> CharacterView:
 		view = _new_from(e)
 	elif e is String and e.ends_with(".tscn"):
 		view = load(e).instantiate()
+	elif e is String and e.ends_with(".json"):
+		var strip := StripView.new()
+		view = strip if strip.setup(e) else null
 	if view == null:
 		view = BlankView.new()
 	view.name = "View"
@@ -88,6 +91,15 @@ static func make_screen_art(screen_id: String) -> Control:
 	art.set_anchors_preset(Control.PRESET_FULL_RECT)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return art
+
+
+## The UI Theme of the active set (key ui_theme), or null when the set has none.
+## Menus and the HUD keep their built-in look when this returns null.
+static func ui_theme() -> Theme:
+	var e = _entry("ui_theme")
+	if e is String and e != "" and ResourceLoader.exists(e):
+		return load(e) as Theme
+	return null
 
 
 static func _new_from(path: String) -> Object:

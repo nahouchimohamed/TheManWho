@@ -16,9 +16,11 @@ extends Node2D
 ##   body_velocity        - filled in automatically from the owning body
 ##
 ## Animation states each role is expected to handle (unknown ones may be ignored):
-##   player:   idle run jump fall swing parry hurt deathblow dead
+##   player:   idle run jump fall swing parry hurt deathblow dead double_jump hang climb dash
 ##   shade/boss: idle walk telegraph strike broken dead
 ##   villager: idle hurt dead
+##   crawler:  idle walk hurt broken dead
+##   flyer:    idle telegraph strike broken hurt dead
 ##
 ## Cues (amount is 0..1): telegraph, strike, recover, broken, hurt, yield.
 
@@ -28,6 +30,8 @@ const ANIMS := {
 	"player": ["idle", "run", "jump", "fall", "swing", "parry", "hurt", "deathblow", "dead"],
 	"enemy": ["idle", "walk", "telegraph", "strike", "broken", "dead"],
 	"villager": ["idle", "hurt", "dead"],
+	"crawler": ["idle", "walk", "hurt", "broken", "dead"],
+	"flyer": ["idle", "telegraph", "strike", "broken", "hurt", "dead"],
 }
 
 var animation: StringName = &""
@@ -61,6 +65,11 @@ func cue(name: StringName, amount: float = 1.0) -> void:
 			modulate = Color(1.0, 0.65, 0.65)
 		_:
 			modulate = Color.WHITE
+
+
+## A frozen copy of what is on screen (used for dash afterimages); null if the art can't.
+func snapshot() -> Node2D:
+	return null
 
 
 func _on_flip() -> void:

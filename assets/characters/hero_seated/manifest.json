@@ -1,0 +1,32 @@
+{
+ "format": 1,
+ "facing": "right",
+ "sides": [
+  "left"
+ ],
+ "frame": {
+  "left": [
+   600,
+   600
+  ]
+ },
+ "anchor": {
+  "left": [
+   360,
+   560
+  ]
+ },
+ "scale": 0.75,
+ "aliases": {},
+ "alternate": {},
+ "zones": {},
+ "sounds": {},
+ "anims": {
+  "sit_tree": {
+   "frames": 48,
+   "columns": 8,
+   "fps": 12,
+   "loop": true
+  }
+ }
+}
