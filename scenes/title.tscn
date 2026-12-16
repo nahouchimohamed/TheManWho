@@ -50,6 +50,13 @@ theme_override_colors/font_shadow_color = Color(0.03, 0.03, 0.03, 0.7)
 theme_override_font_sizes/font_size = 28
 text = "Begin"
 
+[node name="Sandbox" type="Label" parent="Menu/Items"]
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_colors/font_shadow_color = Color(0.03, 0.03, 0.03, 0.7)
+theme_override_font_sizes/font_size = 28
+text = "Sandbox"
+
 [node name="Quit" type="Label" parent="Menu/Items"]
 layout_mode = 2
 size_flags_horizontal = 0
@@ -92,7 +99,7 @@ grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.78, 0.77, 0.74, 0.85)
 theme_override_font_sizes/font_size = 13
-text = "A/D move  ·  Space jump  ·  LMB strike  ·  RMB parry  ·  E deathblow  ·  Q spare"
+text = "A/D move  ·  Space jump (twice)  ·  Shift dash  ·  LMB strike  ·  RMB parry  ·  E deathblow  ·  Q spare"
 horizontal_alignment = 1
 
 [node name="Fade" type="ColorRect" parent="."]

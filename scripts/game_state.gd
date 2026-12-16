@@ -130,5 +130,16 @@ func go_to_arena() -> void:
 	get_tree().change_scene_to_file("res://scenes/arena.tscn")
 
 
+## New game: the Ridge tutorial first, which leads on to the Torii Path.
+func go_to_ridge() -> void:
+	reset_run()
+	get_tree().change_scene_to_file("res://scenes/ridge.tscn")
+
+
+func go_to_sandbox() -> void:
+	reset_run()
+	get_tree().change_scene_to_file("res://scenes/sandbox.tscn")
+
+
 func go_to_title() -> void:
 	get_tree().change_scene_to_file("res://scenes/title.tscn")
