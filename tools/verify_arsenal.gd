@@ -206,8 +206,8 @@ func _initialize() -> void:
 	await _tap("attack")
 	await _frames(8)
 	p.set_weapon("spear")
-	await _frames(1)
-	_check(p.weapon == "spear" and String(p.sprite.animation) == "sp_1", "swapping mid-cut flows into the spear")
+	await _frames(7)
+	_check(p.weapon == "spear" and String(p.sprite.animation) == "sp_2", "swapping mid-cut carries the combo into the spear")
 	await _frames(40)
 	await _tap("swap")
 	await _frames(4)
@@ -254,6 +254,39 @@ func _initialize() -> void:
 		await _shot("finish_" + row[0])
 		await _frames(100)
 		_check(clip.begins_with(row[1]) and victim.health <= 0.0, "%s deathblow (%s)" % [row[0], clip])
+
+	# Reach, parry mashing and mercy.
+	await _reset("katana")
+	var distant = await _dummy("shade", 600.0)
+	distant.max_posture = 50.0
+	distant.add_posture(50.0)
+	await _frames(4)
+	_check(not p.can_deathblow, "no deathblow from across the yard")
+	var near = await _dummy("shade", 60.0)
+	near.max_posture = 50.0
+	near.add_posture(50.0)
+	var other = await _dummy("shade", -60.0)
+	other.max_posture = 50.0
+	other.add_posture(50.0)
+	other.recover_posture()
+	await _frames(4)
+	_check(p.can_deathblow, "one enemy recovering leaves the other's deathblow")
+	await _reset("katana")
+	for i in 4:
+		await _tap("deflect")
+		await _frames(14)
+	await _tap("deflect")
+	await _frames(14)
+	_check(p.state == p.State.DEFLECT and not p.is_deflecting(), "mashing parry shrinks its window")
+	await _reset("katana")
+	var brute = await _dummy("shade", 40.0)
+	var x0: float = p.global_position.x
+	p.receive_enemy_attack(brute, 5.0, 5.0)
+	await _frames(12)
+	_check(x0 - p.global_position.x > 15.0, "a hit throws him back (%.0f px)" % (x0 - p.global_position.x))
+	var hp: float = p.health
+	p.receive_enemy_attack(brute, 5.0, 5.0)
+	_check(p.health == hp, "and nothing more lands for a moment")
 
 	# A move switched off is not used; a weapon switched off leaves the wheel.
 	await _reset("katana")

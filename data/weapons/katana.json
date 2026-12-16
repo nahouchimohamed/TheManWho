@@ -6,6 +6,7 @@
 	"prefix": "",
 	"combo": ["katana_1", "katana_2", "katana_3"],
 	"up": "katana_up",
+	"air": "katana_air",
 	"down": "katana_down",
 	"dash": "katana_dash",
 	"counter": "katana_counter",

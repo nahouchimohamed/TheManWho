@@ -14,6 +14,7 @@ var _motes: CPUParticles2D
 func _init() -> void:
 	id = "heal"
 	action = "heal"
+	hold = true
 
 
 func try_start(p: Node) -> bool:

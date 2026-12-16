@@ -8,6 +8,7 @@ extends RefCounted
 var id := ""
 var action := ""          # input action that starts it
 var invulnerable := false # nothing lands on him while it runs
+var hold := false         # keeps trying while the key is held
 
 
 func try_start(_p: Node) -> bool:

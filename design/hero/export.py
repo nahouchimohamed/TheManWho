@@ -50,7 +50,7 @@ FLASH = {"hurt": 2}
 # Clips seen in close-up are exported with more pixels.
 HIRES = {"hero": {"drain": 1.9, "transform": 1.9}}
 # Sound effects on frames (names from scripts/sfx.gd).
-SOUNDS = {"hero": {"sp_run": [[0, "footstep"], [8, "footstep"]], "bw_run": [[0, "footstep"], [8, "footstep"]], "ch_run": [[0, "footstep"], [8, "footstep"]], "run": [[0, "footstep"], [8, "footstep"]], "walk": [[0, "footstep"], [12, "footstep"]], "dead": [[13, "land"]]},
+SOUNDS = {"hero": {"sp_run": [[0, "footstep"], [8, "footstep"]], "kd_run": [[0, "footstep"], [8, "footstep"]], "bw_run": [[0, "footstep"], [8, "footstep"]], "ch_run": [[0, "footstep"], [8, "footstep"]], "run": [[0, "footstep"], [8, "footstep"]], "walk": [[0, "footstep"], [12, "footstep"]], "dead": [[13, "land"]]},
           "boss": {"walk": [[0, "footstep"], [12, "footstep"]], "dead": [[13, "land"]]},
           "shade": {}, "villager": {"dead": [[13, "land"]]}}  # first frames drawn bright, as a hit flash
 
