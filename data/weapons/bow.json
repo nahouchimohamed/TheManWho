@@ -5,6 +5,29 @@
 	"color": "#a8e89a",
 	"prefix": "bw_",
 	"combo": [],
-	"ranged": {"arrows": 6, "damage": [8, 24], "posture": [8, 26], "speed": [620, 1100], "min_draw": 0.16, "full_draw": 0.55},
-	"note": "Hold to draw, aim with WASD. Melee hits refill arrows."
+	"ranged": {
+		"arrows": 6,
+		"damage": [
+			8,
+			24
+		],
+		"posture": [
+			8,
+			26
+		],
+		"speed": [
+			620,
+			1100
+		],
+		"min_draw": 0.16,
+		"full_draw": 0.55,
+		"heavy": {
+			"damage": 34,
+			"posture": 40,
+			"speed": 1700
+		},
+		"heavy_after": 0.45
+	},
+	"note": "Hold to draw, aim with the mouse. Keep holding past full draw for a shot that pierces.",
+	"counter": "bow_counter"
 }

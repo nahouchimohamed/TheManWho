@@ -425,7 +425,7 @@ func _grip(waist: Vector2) -> Vector2:
 func _waist() -> Vector2:
 	var waist := WAIST + Vector2(p("hip_x"), p("hip_y")) * U
 	if _base_name() in ["run", "jump", "apex", "fall", "sit_tree", "dash", "double_jump", "hang", "climb", "spin", "down", "chain_zip", "wall_cling"] \
-			or animation in [&"f_plunge", &"f_drive", &"f_air", &"k_down", &"k_air", &"sp_down", &"sp_air", &"sp_plunge", &"dg_down", &"dg_air", &"dg_finisher_air"]:
+			or animation in [&"f_plunge", &"f_drive", &"f_air", &"k_down", &"k_air", &"sp_down", &"sp_air", &"sp_plunge", &"dg_down", &"dg_air", &"dg_finisher_air", &"bw_finisher_air"]:
 		return waist
 	# Whatever is lowest (a boot, or a knee when kneeling) rests on the floor.
 	var lowest := -INF
@@ -732,6 +732,19 @@ func _add_moves(c: Dictionary, ready: Dictionary, k: Callable, move: Callable, s
 		[0.52, idle_bow.merged(wide, true).merged(level, true).merged({"draw": 1.1, "torso": -8.0}, true), "out"],
 		[0.56, idle_bow.merged(wide, true).merged(level, true).merged({"draw": 0.0, "nock": 0.0, "two_hand": 0.0, "ua_b": 70.0, "la_b": -40.0, "torso": -14.0}, true), "snap"],
 		[0.86, idle_bow.merged(wide, true).merged({"sword": 278.0, "grip_x": 15.0, "grip_y": -18.0, "nock": 0.0, "two_hand": 0.0, "ua_b": 60.0, "la_b": -40.0}, true)], [1.14, idle_bow]])
+
+	var block := idle_bow.merged({"sword": 196.0, "grip_x": 14.0, "grip_y": -34.0, "torso": -6.0, "two_hand": 0.0, "ua_b": -60.0, "la_b": -70.0,
+		"hip_y": 8.0, "th_f": -36.0, "sh_f": 44.0}, true)
+	c["bw_parry"] = move.call(0.28, [[0.0, idle_bow], [0.05, block, "snap"], [0.21, block], [0.28, idle_bow]])
+	c["bw_counter"] = move.call(0.5, [[0.0, block], [0.08, idle_bow.merged(wide, true).merged({"sword": 340.0, "grip_x": 22.0, "grip_y": -8.0, "torso": 22.0, "ua_b": 70.0, "la_b": -30.0}, true), "snap"],
+		[0.18, idle_bow.merged(wide, true).merged(level, true).merged({"draw": 0.9, "torso": 2.0}, true), "out"],
+		[0.24, idle_bow.merged(wide, true).merged(level, true).merged({"draw": 0.0, "nock": 0.0, "two_hand": 0.0, "ua_b": 70.0, "la_b": -40.0, "torso": -12.0}, true), "snap"],
+		[0.38, idle_bow.merged(wide, true).merged({"sword": 278.0, "grip_x": 15.0, "grip_y": -18.0, "ua_b": 60.0, "la_b": -40.0}, true)], [0.5, idle_bow]])
+	var down_aim := {"sword": 356.0, "grip_x": 5.0, "grip_y": -3.0, "torso": 22.0, "head": -7.0, "two_hand": 1.0, "nock": 1.0}
+	c["bw_finisher_air"] = move.call(1.0, [[0.0, idle_bow.merged(tuck, true)], [0.2, idle_bow.merged(tuck, true).merged(down_aim, true).merged({"draw": 0.5}, true), "out"],
+		[0.42, idle_bow.merged(tuck, true).merged(down_aim, true).merged({"draw": 1.1}, true), "out"],
+		[0.46, idle_bow.merged(tuck, true).merged(down_aim, true).merged({"draw": 0.0, "nock": 0.0, "two_hand": 0.0, "ua_b": -40.0, "la_b": -40.0, "torso": 10.0}, true), "snap"],
+		[0.72, idle_bow.merged(s["low"], true).merged({"sword": 300.0, "ua_b": 40.0, "la_b": -40.0}, true), "out"], [1.0, idle_bow]])
 
 	# Chain sickle. "thrown" hides the sickle head: the game draws it flying.
 	var hook := ready.merged(CARRY["ch_"], true)
@@ -1181,32 +1194,58 @@ func _draw_dagger(hand: Vector2, along: Vector2, tint: Color) -> void:
 
 ## A tall recurve held at its grip; `sdir` is where it shoots.
 func _draw_bow(grip: Vector2, sdir: Vector2) -> void:
-	var side := sdir.rotated(PI / 2.0)
+	# A yumi: tall, black lacquer, held a third of the way up, so the upper limb is long.
+	var side := sdir.rotated(PI / 2.0)  # +side is down the bow
 	var pull := p("draw")
 	var at := func(across: float, along: float) -> Vector2: return grip - FLOOR + side * across + sdir * along
+	var up_len := 270.0 - 14.0 * pull
+	var down_len := 150.0 - 8.0 * pull
 	var limb := PackedVector2Array()
-	for i in 21:
-		var u := i / 10.0 - 1.0
-		var back := -u * u * (46.0 + 26.0 * pull) + 34.0 * maxf(0.0, absf(u) - 0.8) * 5.0
-		limb.append(at.call(u * (196.0 - 14.0 * pull), back + 14.0))
-	var ink := Color(0, 0, 0) if zones else Color(0.04, 0.03, 0.04)
-	draw_polyline(limb, ink, 18.0, not zones)
-	draw_polyline(limb, Color(0, 0, 0) if zones else Color(0.3, 0.14, 0.1), 10.0, not zones)
+	for i in 29:
+		var u := i / 14.0 - 1.0  # -1 top tip, 0 grip, 1 bottom tip
+		var reach := up_len if u < 0.0 else down_len
+		var bend := -u * u * (40.0 + 26.0 * pull) + 30.0 * maxf(0.0, absf(u) - 0.82) * 6.0
+		limb.append(at.call(u * reach, bend + 12.0))
+	var ink := Color(0, 0, 0) if zones else Color(0.03, 0.02, 0.03)
+	draw_polyline(limb, ink, 17.0, not zones)
+	draw_polyline(limb, Color(0, 0, 0) if zones else Color(0.12, 0.07, 0.07), 9.0, not zones)
 	if zones:
 		return
+	draw_polyline(limb, Color(0.36, 0.18, 0.14, 0.55), 3.0, true)  # lacquer sheen
+	# Rattan bindings along the limbs, red at the tips.
+	for f in [-0.86, -0.62, -0.38, 0.4, 0.7]:
+		var i := int(round((f + 1.0) * 14.0))
+		var a: Vector2 = limb[i]
+		var d: Vector2 = (limb[i + 1] - limb[i - 1]).normalized()
+		var n := d.rotated(PI / 2.0)
+		var col := Color(0.72, 0.16, 0.14) if absf(f) > 0.8 else Color(0.78, 0.66, 0.42)
+		draw_line(a + n * 7.0, a - n * 7.0, col, 4.0, true)
 	var tips := [limb[0], limb[limb.size() - 1]]
 	var nocked := p("nock") > 0.5
 	var hand: Vector2 = at.call(0.0, -(30.0 + 105.0 * pull)) if nocked else at.call(0.0, -34.0)
-	draw_polyline(PackedVector2Array([tips[0], hand, tips[1]]), Color(0.86, 0.88, 0.94), 3.0, true)
-	draw_line(at.call(-22.0, 12.0), at.call(22.0, 12.0), Color(0.72, 0.56, 0.28), 14.0, true)
+	var glow := clampf(pull - 0.7, 0.0, 0.3) / 0.3
+	if glow > 0.0:
+		draw_polyline(PackedVector2Array([tips[0], hand, tips[1]]), Color(0.6, 1.0, 0.7, 0.3 * glow), 9.0, true)
+	draw_polyline(PackedVector2Array([tips[0], hand, tips[1]]), Color(0.9, 0.92, 0.96), 3.0, true)
+	draw_line(at.call(-26.0, 12.0), at.call(24.0, 12.0), ink, 18.0, true)  # leather grip
+	draw_line(at.call(-24.0, 12.0), at.call(22.0, 12.0), Color(0.5, 0.3, 0.2), 11.0, true)
+	for k in 4:
+		var y := -18.0 + k * 12.0
+		draw_line(at.call(y, 6.0), at.call(y + 6.0, 18.0), Color(0.3, 0.17, 0.12), 2.5, true)
 	if nocked:
-		var tip: Vector2 = hand + sdir * 200.0
+		var tip: Vector2 = hand + sdir * 210.0
+		if glow > 0.0:
+			draw_line(hand, tip + sdir * 30.0, Color(0.6, 1.0, 0.7, 0.35 * glow), 14.0, true)
 		draw_line(hand, tip, ink, 10.0, true)
-		draw_line(hand, tip, Color(0.6, 0.46, 0.28), 5.0, true)
-		draw_colored_polygon(PackedVector2Array([tip + sdir * 34.0, tip + side * 13.0, tip - side * 13.0]), Color(0.92, 0.95, 1.0))
-		for s in [-1.0, 1.0]:
-			draw_colored_polygon(PackedVector2Array([hand, hand - sdir * 6.0 + side * 17.0 * s, hand + sdir * 34.0 + side * 12.0 * s, hand + sdir * 46.0]), Color(0.78, 0.18, 0.16))
-
+		draw_line(hand, tip, Color(0.62, 0.5, 0.32), 5.0, true)
+		var head := PackedVector2Array([tip + sdir * 42.0, tip + sdir * 8.0 + side * 12.0, tip, tip + sdir * 8.0 - side * 12.0])
+		draw_colored_polygon(head, ink)
+		draw_colored_polygon(PackedVector2Array([tip + sdir * 36.0, tip + sdir * 10.0 + side * 8.0, tip + sdir * 4.0, tip + sdir * 10.0 - side * 8.0]), Color(0.9, 0.94, 1.0))
+		for s in [-1.0, 1.0]:  # fletching: white feathers, black barred
+			var f := PackedVector2Array([hand + sdir * 4.0, hand - sdir * 4.0 + side * 18.0 * s, hand + sdir * 44.0 + side * 13.0 * s, hand + sdir * 56.0])
+			draw_colored_polygon(f, Color(0.92, 0.9, 0.86))
+			draw_line(hand + sdir * 20.0 + side * 3.0 * s, hand + sdir * 14.0 + side * 15.0 * s, Color(0.1, 0.08, 0.08), 4.0, true)
+			draw_line(hand + sdir * 36.0 + side * 3.0 * s, hand + sdir * 32.0 + side * 12.0 * s, Color(0.1, 0.08, 0.08), 4.0, true)
 
 ## A short sickle in the near hand, its chain slung to a weight.
 func _draw_sickle(grip: Vector2, sdir: Vector2, other: Vector2) -> void:
@@ -1284,6 +1323,7 @@ const TRAILS := {&"swing": Vector3(0.09, 0.21, 1), &"swing_b": Vector3(0.08, 0.1
 	&"k_counter": Vector3(0.08, 0.24, 0), &"k_air": Vector3(0.08, 0.22, 1), &"k_heavy": Vector3(0.04, 0.22, 1), &"f_air": Vector3(0.2, 0.36, 1), &"f_counter": Vector3(0.12, 0.46, 0),
 	&"sp_2": Vector3(0.1, 0.26, 1), &"sp_up": Vector3(0.08, 0.16, 0), &"sp_finisher": Vector3(0.6, 0.78, 0), &"sp_air": Vector3(0.08, 0.28, 1),
 	&"sp_counter": Vector3(0.08, 0.18, 1), &"sp_plunge": Vector3(0.2, 0.36, 1),
+	&"bw_counter": Vector3(0.06, 0.12, 1),
 	&"dg_1": Vector3(0.04, 0.14, 1), &"dg_3": Vector3(0.1, 0.2, 1), &"dg_up": Vector3(0.06, 0.16, -1), &"dg_down": Vector3(0.06, 0.13, 1),
 	&"dg_air": Vector3(0.04, 0.3, 0), &"dg_rush": Vector3(0.0, 0.1, 0), &"dg_counter": Vector3(0.06, 0.28, 0), &"dg_heavy": Vector3(0.02, 0.5, 0),
 	&"dg_finisher": Vector3(0.2, 0.6, 0), &"dg_finisher_air": Vector3(0.1, 0.5, 0),
