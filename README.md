@@ -29,6 +29,14 @@ Keep the project folder together (the exe expects assets next to `build/`).
 - **E** — deathblow / execute / take the blade
 - **Q** — spare (when the Ashen Blade's posture breaks the second time)
 
+## The Ridge (tutorial)
+
+**Begin** starts on the Ridge, a short tutorial level in the style of Hollow Knight's opening: walking, jumping and held jumps, a thorn gap, crawlers to strike, flyers that dive (strike them as they pull up, or parry the dive and deathblow them), a climb, a thorn field crossed on stepping stones, a shrine that heals and saves your place, a shade that teaches parry and deathblow, and the Ridge Warden guarding the gate. Beyond the gate lies the Torii Path.
+
+- The whole level shape is data: `data/levels/ridge.json` (platforms, thorns, shrines, hints, signs, enemies, gate, exit). Change a number there and both collision and art follow.
+- Gameplay: `scripts/ridge.gd`; creatures: `scripts/creature.gd`, `crawler.gd`, `flyer.gd` (art roles `crawler` and `flyer`); art: `scripts/art/ridge_anime.gd`.
+- Checks: `tools/verify_ridge.gd` (a bot walks the level with real inputs, so every jump is proven makeable) and `tools/verify_ridge_combat.gd`.
+
 ## The Torii Path and its four endings
 
 The road (2 shades) → a villager ambush (8 s to kill her captor) → the bamboo grove (3 shades) → the Ashen Blade (two deathblows; on the second, execute or spare him) → the shrine fork (take his blade, or walk through the torii).
@@ -60,9 +68,34 @@ sprite-sheet description. Three sets ship:
 
 | Set | What it is |
 | --- | --- |
-| `ink` (default) | Hand-inked Gurei-style rigs and painted level |
+| `anime` (default) | Cel-shaded sprite sheets of the hero, shades, boss and villager, night-blue level and title |
+| `ink` | Hand-inked Gurei-style rigs and painted level |
 | `classic` | The earlier pixel sprite sheets |
 | `blank` | Grey boxes and a floor, with no art at all |
+
+### Replacing a character's look (no code)
+
+Each character of the `anime` set is a folder in `assets/characters/<name>/`
+(`hero`, `shade`, `boss`, `villager`) holding a `manifest.json` and frame sheets:
+
+- `right/<anim>.png`: the frames of one animation in a grid, drawn facing right.
+  A `left/` folder is optional; without it the right-facing frames are mirrored.
+- `right/<anim>_zones.png` (optional): same grid, red channel = clothing zone id x 40,
+  used to recolour clothes in game (`StripView.set_zone_color("jacket", color)`).
+- `manifest.json`: frame size, the anchor point between the feet, world scale, and per
+  animation the frame count, grid columns, fps and loop. Format details are at the top of
+  `scripts/view/strip_view.gd`.
+
+To give the hero a new look, an artist draws new sheets with the same animation names
+(`idle run jump fall swing parry hurt deathblow dead`, plus optional `swing_b` and `walk`),
+writes the manifest, and runs `python tools/import_characters.py` so Godot imports them
+smoothly. Match the timings the game uses: swing 0.38 s (the hit lands 0.12-0.26 s),
+parry 0.28 s, hurt 0.28 s, deathblow 0.75 s (the blade lands at 0.32 s), dead 0.9 s; enemy
+strike 0.28 s. Gameplay code does not change.
+
+The current sheets are built from the layered parts by the tools in
+`design/hero/` (`render_anim.gd` animates cut-out layers, `export.py` writes the folders;
+`design/hero/index.html` previews every animation).
 
 To change the art, edit or add a set and set `[art] active=...`, or pick one for a
 single run: `Godot_v4.3-stable_win64.exe --path . -- --art=classic`.
