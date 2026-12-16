@@ -164,7 +164,7 @@ grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/font_color = Color(1, 0.9, 0.8, 0.85)
 theme_override_font_sizes/font_size = 13
-text = "A/D move · Space jump · LMB swing · RMB parry · E deathblow"
+text = "A/D move · Space jump (twice) · Shift dash · LMB swing · RMB parry · E deathblow"
 horizontal_alignment = 1
 
 [node name="Banner" type="Label" parent="HUD/Root"]

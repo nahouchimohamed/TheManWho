@@ -16,6 +16,8 @@ var _enemy: Combatant
 var _banner_token: int = 0
 var _deathblow_ready: bool = false
 var _low_hp: bool = false
+var _power: ProgressBar
+var _power_text: Label
 
 
 func setup(player: Combatant, enemy: Combatant) -> void:
@@ -24,20 +26,29 @@ func setup(player: Combatant, enemy: Combatant) -> void:
 	enemy_panel.visible = enemy != null
 	player_label.text = "YOU"
 	enemy_label.text = "FOE"
-	_style_bar(player_hp, Color(0.62, 0.2, 0.18), Color(0.1, 0.08, 0.08))
-	_style_bar(player_posture, Color(0.9, 0.76, 0.32), Color(0.1, 0.08, 0.08))
-	_style_bar(enemy_hp, Color(0.62, 0.2, 0.18), Color(0.1, 0.08, 0.08))
-	_style_bar(enemy_posture, Color(0.95, 0.78, 0.28), Color(0.1, 0.08, 0.08))
+	var ui_theme := ArtLibrary.ui_theme()
+	if ui_theme:
+		_apply_theme(ui_theme)
+	else:
+		_style_bar(player_hp, Color(0.62, 0.2, 0.18), Color(0.1, 0.08, 0.08))
+		_style_bar(player_posture, Color(0.9, 0.76, 0.32), Color(0.1, 0.08, 0.08))
+		_style_bar(enemy_hp, Color(0.62, 0.2, 0.18), Color(0.1, 0.08, 0.08))
+		_style_bar(enemy_posture, Color(0.95, 0.78, 0.28), Color(0.1, 0.08, 0.08))
 	vignette.color = Color(0.08, 0.04, 0.05, 0.1)
 	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_player.health_changed.connect(_on_player_health)
 	_player.posture_changed.connect(_on_player_posture)
 	_player.health_changed.emit(_player.health, _player.max_health)
 	_player.posture_changed.emit(_player.posture, _player.max_posture)
+	if _player.has_signal("power_changed"):
+		_add_power_bar()
+		_player.power_changed.connect(_on_player_power)
+		_on_player_power(_player.get("power"))
 	if enemy != null:
 		set_enemy_target(enemy, "ASHEN BLADE")
-	hint.text = "A/D move · Space jump · LMB katana · RMB parry · E deathblow"
-	banner.add_theme_font_size_override("font_size", 22)
+	hint.text = "A/D move · Space jump (twice) · Shift dash · LMB strike · RMB parry · E deathblow · R scythe · F drain"
+	if ui_theme == null:
+		banner.add_theme_font_size_override("font_size", 22)
 	banner.modulate = Color(1.0, 0.95, 0.88, 0.92)
 
 
@@ -46,6 +57,36 @@ func _process(_delta: float) -> void:
 		return
 	var pulse := 0.22 + 0.1 * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008))
 	vignette.color = Color(0.45, 0.05, 0.08, pulse)
+
+
+func _add_power_bar() -> void:
+	_power = ProgressBar.new()
+	_power.show_percentage = false
+	_power.max_value = 100.0
+	_power.custom_minimum_size = Vector2(player_posture.size.x, 9)
+	_style_bar(_power, Color(0.35, 0.55, 1.0), Color(0.05, 0.05, 0.12))
+	_power_text = Label.new()
+	_power_text.add_theme_font_size_override("font_size", 12)
+	var box := player_posture.get_parent()
+	box.add_child(_power)
+	box.add_child(_power_text)
+	if not box is Container:
+		_power.position = player_posture.position + Vector2(0, player_posture.size.y + 5)
+		_power.size = Vector2(player_posture.size.x, 9)
+		_power_text.position = _power.position + Vector2(0, 11)
+
+
+func _on_player_power(value: float) -> void:
+	_power.value = value
+	if float(_player.get("scythe_left")) > 0.0:
+		_power_text.text = "SCYTHE"
+	elif value >= 100.0:
+		_power_text.text = "R scythe  ·  F drain"
+	elif value >= 50.0:
+		_power_text.text = "F drain"
+	else:
+		_power_text.text = ""
+	_power.modulate = Color(1.5, 1.5, 1.6) if value >= 100.0 else Color.WHITE
 
 
 func set_enemy_target(enemy: Combatant, label_text: String = "FOE") -> void:
@@ -87,6 +128,34 @@ func _style_bar(bar: ProgressBar, fill: Color, bg: Color) -> void:
 	bar.add_theme_stylebox_override("background", bg_style)
 	bar.add_theme_stylebox_override("fill", fill_style)
 	bar.show_percentage = false
+
+
+## Art-set theme (ArtLibrary.ui_theme()): brass-framed bars on navy plates, themed
+## fonts. Only looks change; values, colours on events and visibility work as before.
+func _apply_theme(t: Theme) -> void:
+	$Root.theme = t
+	for bar in [player_hp, enemy_hp]:
+		bar.theme_type_variation = &"HealthBar"
+		bar.show_percentage = false
+	for bar in [player_posture, enemy_posture]:
+		bar.theme_type_variation = &"PostureBar"
+		bar.show_percentage = false
+	for label: Label in [player_label, enemy_label]:
+		label.theme_type_variation = &"HudLabel"
+		label.remove_theme_font_size_override("font_size")
+	hint.theme_type_variation = &"HintLabel"
+	hint.remove_theme_color_override("font_color")
+	hint.remove_theme_font_size_override("font_size")
+	banner.theme_type_variation = &"BannerLabel"
+	for c in ["font_color", "font_shadow_color"]:
+		banner.remove_theme_color_override(c)
+	banner.remove_theme_font_size_override("font_size")
+	if t.has_stylebox(&"panel", &"HudPlate"):
+		var plate := t.get_stylebox(&"panel", &"HudPlate")
+		for panel: Control in [$Root/PlayerPanel, enemy_panel]:
+			panel.draw.connect(func ():
+				panel.draw_style_box(plate, Rect2(-12, -8, panel.size.x + 24, panel.get_combined_minimum_size().y + 18)))
+			panel.queue_redraw()
 
 
 func hide_enemy() -> void:

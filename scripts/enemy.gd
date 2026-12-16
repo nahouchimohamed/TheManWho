@@ -23,6 +23,8 @@ const FRAME := 128
 
 @export var is_boss: bool = false
 @export var display_name: String = "Shade"
+## A practice dummy: stands, never attacks (the sandbox).
+var passive := false
 
 var phase: Phase = Phase.IDLE
 var _phase_timer: float = 0.8
@@ -151,6 +153,10 @@ func _process_idle(_delta: float) -> void:
 
 	var dist := absf(_player.global_position.x - global_position.x)
 	face_toward(_player.global_position.x)
+	if passive:
+		velocity.x = 0.0
+		_play_anim("idle")
+		return
 
 	if not _aggro and dist > AGGRO_RANGE:
 		velocity.x = 0.0
@@ -249,7 +255,8 @@ func _try_resolve_strike() -> void:
 		var dmg := STRIKE_DAMAGE if is_boss else STRIKE_DAMAGE_TRASH
 		var post := STRIKE_POSTURE if is_boss else STRIKE_POSTURE_TRASH
 		var result: Dictionary = _player.receive_enemy_attack(self, dmg, post)
-		attack_resolved.emit(bool(result.get("deflected", false)))
+		if not result.get("dodged", false):
+			attack_resolved.emit(bool(result.get("deflected", false)))
 
 
 func _update_facing_visual() -> void:

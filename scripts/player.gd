@@ -3,6 +3,8 @@ extends Combatant
 signal perfect_deflect
 signal deathblow_ready_changed(ready: bool)
 signal requested_deathblow
+signal deathblow_hit
+signal power_changed(value: float)
 
 const ATTACK_DAMAGE := 14.0
 const ATTACK_POSTURE := 22.0
@@ -12,7 +14,6 @@ const ATTACK_DURATION := 0.38
 const ATTACK_ACTIVE_START := 0.12
 const ATTACK_ACTIVE_END := 0.26
 const HURT_LOCK := 0.28
-const DEATHBLOW_DURATION := 0.75
 const INPUT_BUFFER := 0.14
 const FRAME := 128
 const COYOTE_TIME := 0.12
@@ -21,8 +22,42 @@ const ACCEL := 2100.0
 const FRICTION := 2400.0
 const AIR_ACCEL := 1350.0
 const LAND_DUST_TIME := 0.14
+const AIR_JUMP_SCALE := 0.9
+const DASH_SPEED := 620.0
+const DASH_TIME := 0.18
+const DASH_COOLDOWN := 0.45
+const GHOST_EVERY := 0.022
+## Ledge grab, in pixels from the feet: the highest and lowest ledge top his hands reach.
+const GRAB_TOP := 100.0
+const GRAB_BOTTOM := 46.0
+const HANG_DROP := 92.0      # origin below the ledge top while hanging
+const SOLE := 6.0            # his origin rests this far below the ground (see the collider)
+const CLIMB_TIME := 0.3
+const REGRAB_DELAY := 0.3
+const POWER_MAX := 100.0
+const POWER_HIT := 12.0
+const POWER_PARRY := 18.0
+const POWER_DEATHBLOW := 30.0
+const SCYTHE_TIME := 12.0
+const TRANSFORM_TIME := 1.2
+const DRAIN_COST := 50.0
+const DRAIN_TIME := 2.6
+const DRAIN_FROM := 1.3      # the glove is off and the hand is out; the pull starts
+const DRAIN_TO := 2.3
+const DRAIN_RANGE := 230.0
+const DRAIN_PER_SECOND := 34.0
+const DRAIN_HEAL := 0.6      # health gained per point drained
+## Scythe attacks: clip, length, active from/to, damage, posture, hitbox size and reach.
+const SCYTHE_COMBO := [
+	["s_swing1", 0.34, 0.1, 0.22, 20.0, 24.0, Vector2(130, 64), 72.0],
+	["s_swing2", 0.34, 0.1, 0.22, 20.0, 24.0, Vector2(130, 80), 72.0],
+	["s_swing3", 0.48, 0.18, 0.32, 32.0, 42.0, Vector2(156, 90), 80.0],
+]
+const SCYTHE_SPIN := ["s_spin", 0.4, 0.06, 0.34, 22.0, 26.0, Vector2(196, 120), 0.0]
+## Seconds without a new action before he puts the katana away.
+const SHEATHE_AFTER := 0.3
 
-enum State { IDLE, ATTACK, DEFLECT, HURT, DEATHBLOW, DEAD }
+enum State { IDLE, ATTACK, DEFLECT, HURT, DEATHBLOW, DEAD, DASH, HANG, CLIMB, TRANSFORM, DRAIN }
 enum Buffered { NONE, ATTACK, DEFLECT, DEATHBLOW }
 
 var state: State = State.IDLE
@@ -39,6 +74,24 @@ var _coyote: float = 0.0
 var _jump_buffer: float = 0.0
 var _was_on_floor: bool = true
 var _land_squash: float = 0.0
+var _air_jumps := 1
+var _air_dash := true
+var _dash_cd := 0.0
+var _ghost_left := 0.0
+var _regrab := 0.0
+var _ledge := Vector2.ZERO   # the ledge's top corner while hanging or climbing
+var _climb_from := Vector2.ZERO
+
+var power := 0.0
+var scythe_left := 0.0
+var finisher: Dictionary = {}     # the deathblow being performed (see Finishers)
+var _last_finisher := {}
+var _combo := 0
+var _combo_left := 0.0
+var _move: Array = []             # current scythe attack
+var _hit_list: Array = []
+var _drain_fx: SlashFx
+var _sheathe_in := 0.0            # > 0: the katana is still drawn
 
 ## Art for the player (see CharacterView).
 var sprite: CharacterView
@@ -52,6 +105,7 @@ func _ready() -> void:
 	super._ready()
 	max_health = 100.0
 	max_posture = 100.0
+	attack_shape.shape = attack_shape.shape.duplicate()  # the scythe resizes it
 	attack_shape.disabled = true
 	spark.visible = false
 	deathblow_prompt.visible = false
@@ -85,12 +139,20 @@ func _physics_process(delta: float) -> void:
 	var on_floor := is_on_floor()
 	if on_floor:
 		_coyote = COYOTE_TIME
+		_air_jumps = 1
+		_air_dash = true
 		if not _was_on_floor and velocity.y >= 0.0:
 			_land_squash = LAND_DUST_TIME
 			_puff_dust(10)
 	else:
 		_coyote = maxf(0.0, _coyote - delta)
-		velocity.y += gravity * delta
+		if not state in [State.DASH, State.HANG, State.CLIMB, State.DEATHBLOW]:
+			velocity.y += gravity * delta
+	_dash_cd = maxf(0.0, _dash_cd - delta)
+	_regrab = maxf(0.0, _regrab - delta)
+	_combo_left = maxf(0.0, _combo_left - delta)
+	_tick_sheathe(delta)
+	_tick_scythe(delta)
 	_was_on_floor = on_floor
 	if _land_squash > 0.0:
 		_land_squash = maxf(0.0, _land_squash - delta)
@@ -127,6 +189,13 @@ func _physics_process(delta: float) -> void:
 	_state_timer -= delta
 	_update_deathblow_prompt()
 
+	if Input.is_action_just_pressed("dash"):
+		_try_dash()
+	if Input.is_action_just_pressed("scythe"):
+		_try_scythe()
+	if Input.is_action_just_pressed("drain"):
+		_try_drain()
+
 	match state:
 		State.IDLE:
 			_process_idle(delta)
@@ -140,6 +209,21 @@ func _physics_process(delta: float) -> void:
 			_process_deathblow(delta)
 		State.DEAD:
 			pass
+		State.DASH:
+			_process_dash(delta)
+		State.HANG:
+			_process_hang()
+		State.CLIMB:
+			_process_climb()
+		State.TRANSFORM:
+			_process_transform(delta)
+		State.DRAIN:
+			_process_drain(delta)
+
+	if state in [State.HANG, State.CLIMB, State.DEATHBLOW]:  # placed by hand, no physics
+		velocity = Vector2.ZERO
+		_update_visuals()
+		return
 
 	move_and_slide()
 	_update_visuals()
@@ -190,7 +274,7 @@ func _try_jump() -> bool:
 	if _jump_buffer <= 0.0:
 		return false
 	if not (is_on_floor() or _coyote > 0.0):
-		return false
+		return _try_air_jump()
 	velocity.y = jump_velocity
 	_puff_dust(6)
 	_jump_buffer = 0.0
@@ -199,8 +283,196 @@ func _try_jump() -> bool:
 	return true
 
 
-func _play_locomotion_anim(dir: float) -> void:
+## A second press in mid air. Just above the ground the press is kept for a normal jump.
+func _try_air_jump() -> bool:
+	if _air_jumps <= 0 or not Input.is_action_just_pressed("jump"):
+		return false
+	if velocity.y > 0.0 and test_move(global_transform, Vector2(0, 16)):
+		return false
+	_air_jumps -= 1
+	_jump_buffer = 0.0
+	velocity.y = jump_velocity * AIR_JUMP_SCALE
+	_puff_shadow(global_position + Vector2(0, -8), 18, Vector2(0, 1))
+	sprite.play(_art("double_jump"), true)
+	SFX.play("jump", 1.35)
+	return true
+
+
+# --- Shadow dash ----------------------------------------------------------------
+
+func _try_dash() -> void:
+	if not state in [State.IDLE, State.ATTACK, State.DEFLECT] or _dash_cd > 0.0:
+		return
 	if not is_on_floor():
+		if not _air_dash:
+			return
+		_air_dash = false
+	var dir := Input.get_axis("move_left", "move_right")
+	if dir != 0.0:
+		facing = 1 if dir > 0.0 else -1
+	state = State.DASH
+	_state_timer = DASH_TIME
+	_dash_cd = DASH_COOLDOWN
+	_ghost_left = 0.0
+	attack_shape.disabled = true
+	spark.visible = false
+	velocity = Vector2(facing * DASH_SPEED, 0.0)
+	sprite.flip_h = facing < 0
+	sprite.play(_art("dash"), true)
+	_puff_shadow(global_position + Vector2(0, -36), 26, Vector2(-facing, 0))
+	SFX.play("dash", randf_range(0.95, 1.05))
+
+
+func _process_dash(delta: float) -> void:
+	velocity = Vector2(facing * DASH_SPEED, 0.0)
+	_ghost_left -= delta
+	if _ghost_left <= 0.0:
+		_ghost_left = GHOST_EVERY
+		_ghost()
+		_puff_shadow(global_position + Vector2(-facing * 14, -34), 5, Vector2(-facing, 0))
+	if _state_timer <= 0.0:
+		velocity.x = facing * move_speed
+		state = State.IDLE
+		_consume_buffer()
+
+
+## A fading shadow copy of him, left behind along the dash.
+func _ghost() -> void:
+	var g := sprite.snapshot()
+	if g == null:
+		return
+	g.top_level = true
+	g.z_index = 1
+	add_child(g)
+	g.global_position = sprite.global_position
+	g.modulate = Color(0.16, 0.2, 0.55, 0.75)
+	var tw := g.create_tween()
+	tw.tween_property(g, "modulate", Color(0.02, 0.0, 0.1, 0.0), 0.28)
+	tw.tween_callback(g.queue_free)
+
+
+func _puff_shadow(at: Vector2, amount: int, dir: Vector2) -> void:
+	var p := CPUParticles2D.new()
+	p.one_shot = true
+	p.emitting = false
+	p.amount = amount
+	p.lifetime = 0.42
+	p.explosiveness = 0.9
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 14.0
+	p.direction = dir
+	p.spread = 38.0
+	p.gravity = Vector2(0, -50)
+	p.initial_velocity_min = 25.0
+	p.initial_velocity_max = 130.0
+	p.scale_amount_min = 3.0
+	p.scale_amount_max = 9.0
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0, 1))
+	shrink.add_point(Vector2(1, 0))
+	p.scale_amount_curve = shrink
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+	fade.colors = PackedColorArray([Color(0.3, 0.46, 0.95, 0.85), Color(0.05, 0.04, 0.14, 0.85), Color(0.02, 0.01, 0.06, 0.0)])
+	p.color_ramp = fade
+	p.top_level = true
+	p.global_position = at
+	p.z_index = 1
+	add_child(p)
+	p.emitting = true
+	get_tree().create_timer(0.8).timeout.connect(p.queue_free)
+
+
+# --- Ledge grab -----------------------------------------------------------------
+
+func _ray(from: Vector2, to: Vector2) -> Dictionary:
+	var q := PhysicsRayQueryParameters2D.create(from, to, collision_mask, [get_rid()])
+	return get_world_2d().direct_space_state.intersect_ray(q)
+
+
+## True when the body would not overlap the world with its feet at `feet`.
+func _fits(feet: Vector2) -> bool:
+	var col: CollisionShape2D = $CollisionShape2D
+	var q := PhysicsShapeQueryParameters2D.new()
+	q.shape = col.shape
+	q.transform = Transform2D(0.0, feet + col.position + Vector2(0, -1))
+	q.collision_mask = collision_mask
+	q.exclude = [get_rid()]
+	return get_world_2d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+## While falling toward a wall: is there a ledge top within reach of his hands?
+func _try_grab() -> bool:
+	if is_on_floor() or velocity.y < 0.0 or _regrab > 0.0 or test_move(global_transform, Vector2(0, 10)):
+		return false
+	var dir := Input.get_axis("move_left", "move_right")
+	if dir != 0.0 and signf(dir) != float(facing):
+		return false
+	var feet := global_position
+	# A ray that starts inside a taller wall reports nothing, which is what we want.
+	var top := _ray(feet + Vector2(facing * 17, -GRAB_TOP), feet + Vector2(facing * 17, -GRAB_BOTTOM))
+	if top.is_empty() or top.normal.y > -0.7:
+		return false
+	var y: float = top.position.y
+	var face := _ray(Vector2(feet.x, y + 6.0), Vector2(feet.x + facing * 24.0, y + 6.0))
+	if face.is_empty():
+		return false
+	var corner := Vector2(face.position.x, y)
+	var hang := Vector2(corner.x - facing * 11.0, y + HANG_DROP)
+	if not _fits(Vector2(corner.x + facing * 14.0, y + SOLE)) or not _fits(hang):
+		return false
+	_ledge = corner
+	global_position = hang
+	velocity = Vector2.ZERO
+	state = State.HANG
+	_air_jumps = 1
+	_air_dash = true
+	_jump_buffer = 0.0
+	sprite.play("hang", true)
+	SFX.play("land", 1.3)
+	return true
+
+
+func _process_hang() -> void:
+	var away := Input.get_axis("move_left", "move_right") * facing < 0.0
+	if Input.is_action_just_pressed("jump"):
+		state = State.CLIMB
+		_state_timer = CLIMB_TIME
+		_climb_from = global_position
+		_jump_buffer = 0.0
+		sprite.play("climb", true)
+		SFX.play("jump", 0.85)
+	elif Input.is_action_just_pressed("move_down") or away:
+		state = State.IDLE
+		_regrab = REGRAB_DELAY
+
+
+func _process_climb() -> void:
+	var t := 1.0 - clampf(_state_timer / CLIMB_TIME, 0.0, 1.0)
+	var end := Vector2(_ledge.x + facing * 14.0, _ledge.y + SOLE)
+	global_position = Vector2(lerpf(_climb_from.x, end.x, smoothstep(0.55, 1.0, t)), lerpf(_climb_from.y, end.y, smoothstep(0.0, 0.7, t)))
+	if _state_timer <= 0.0:
+		global_position = end
+		state = State.IDLE
+		sprite.play("idle", true)
+
+
+## Called by a level when it moves him (after falling into thorns).
+func reset_moves() -> void:
+	if not is_dead:
+		state = State.IDLE
+	_regrab = REGRAB_DELAY
+
+
+func _play_locomotion_anim(dir: float) -> void:
+	var still := is_on_floor() and absf(dir) <= 0.1 and absf(velocity.x) <= 40.0
+	if still and sprite.is_playing() and sprite.animation == &"sheathe":
+		return
+	if still and _sheathe_in > 0.0:
+		return
+	if not is_on_floor():
+		if String(sprite.animation).ends_with("double_jump") and sprite.is_playing():
+			return
 		if velocity.y < -40.0:
 			_play_anim("jump")
 		else:
@@ -215,6 +487,8 @@ func _process_idle(delta: float) -> void:
 	var dir := Input.get_axis("move_left", "move_right")
 	_apply_move_accel(delta, dir)
 	_try_jump()
+	if _try_grab():
+		return
 	_play_locomotion_anim(dir)
 
 	if _consume_buffer():
@@ -231,13 +505,30 @@ func _process_idle(delta: float) -> void:
 
 
 func _process_attack(delta: float) -> void:
-	velocity.x = move_toward(velocity.x, 0.0, FRICTION * 2.5 * delta)
-	var elapsed := ATTACK_DURATION - _state_timer
-	var active := elapsed >= ATTACK_ACTIVE_START and elapsed <= ATTACK_ACTIVE_END
-	attack_shape.disabled = not active
+	var scythe := not _move.is_empty()
+	var length: float = _move[1] if scythe else ATTACK_DURATION
+	var from: float = _move[2] if scythe else ATTACK_ACTIVE_START
+	var to: float = _move[3] if scythe else ATTACK_ACTIVE_END
+	var elapsed := length - _state_timer
+	if scythe and not is_on_floor():
+		velocity.y = minf(velocity.y, 60.0)  # the spin hangs in the air
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, FRICTION * 2.5 * delta)
+		if scythe and elapsed < from:
+			velocity.x = facing * 130.0      # step into each cut
+	attack_shape.disabled = not (elapsed >= from and elapsed <= to)
+	if scythe and not attack_shape.disabled:  # the scythe cuts everything in reach, once each
+		for area in attack_hitbox.get_overlapping_areas():
+			var foe := area.get_parent()
+			if foe is Combatant and foe != self and not foe.is_dead and not foe in _hit_list:
+				_hit_list.append(foe)
+				_strike(foe, _move[4], _move[5])
 	if _state_timer <= 0.0:
 		attack_shape.disabled = true
 		state = State.IDLE
+		_combo_left = 0.45
+		if not scythe:
+			_sheathe_in = SHEATHE_AFTER
 		_consume_buffer()
 
 
@@ -258,22 +549,15 @@ func _process_hurt(delta: float) -> void:
 		_consume_buffer()
 
 
-func _process_deathblow(delta: float) -> void:
+func _process_deathblow(_delta: float) -> void:
 	velocity = Vector2.ZERO
-	var elapsed := DEATHBLOW_DURATION - _state_timer
-	var t := clampf(elapsed / 0.22, 0.0, 1.0)
-	# Smooth step into position instead of teleport
-	global_position = _deathblow_start.lerp(_deathblow_end, t * t * (3.0 - 2.0 * t))
+	var length: float = finisher["time"]
+	var elapsed := length - _state_timer
+	_follow_path(elapsed)
 
-	if elapsed >= 0.32 and is_instance_valid(_deathblow_target) and not _deathblow_target.is_dead and not _attack_hit_done:
+	if elapsed >= float(finisher["hit"]) and not _attack_hit_done:
 		_attack_hit_done = true
-		if _deathblow_target.has_method("receive_deathblow"):
-			_deathblow_target.receive_deathblow()
-		else:
-			_deathblow_target.take_damage(999.0, 0.0)
-		_parry_success_flash = 0.18
-		spark.visible = true
-		spark.position = Vector2(28.0 * facing, -28.0)
+		_land_deathblow()
 
 	if _state_timer <= 0.0:
 		spark.visible = false
@@ -281,39 +565,250 @@ func _process_deathblow(delta: float) -> void:
 		_deathblow_target = null
 		deathblow_ready_changed.emit(false)
 		state = State.IDLE
+		if scythe_left <= 0.0:
+			_sheathe()
+
+
+func _sheathe() -> void:
+	_sheathe_in = 0.0
+	sprite.play("sheathe", true)
+	SFX.play("sheathe", randf_range(0.96, 1.04))
+
+
+func _tick_sheathe(delta: float) -> void:
+	if _sheathe_in <= 0.0:
+		return
+	if state != State.IDLE or scythe_left > 0.0:
+		_sheathe_in = 0.0
+		return
+	_sheathe_in -= delta
+	if _sheathe_in <= 0.0 and is_on_floor() and absf(velocity.x) < 40.0:
+		_sheathe()
+
+
+## Moves him along the finisher's path, never into a wall.
+func _follow_path(t: float) -> void:
+	var from_t := 0.0
+	var from := _deathblow_start
+	for key in finisher["path"]:
+		var base_y := _deathblow_end.y if finisher.get("air", false) else _deathblow_start.y
+		var to := Vector2(_deathblow_end.x + facing * float(key[1]), base_y + float(key[2]))
+		if t <= float(key[0]):
+			var u := clampf((t - from_t) / maxf(float(key[0]) - from_t, 0.001), 0.0, 1.0)
+			var at := from.lerp(to, u * u * (3.0 - 2.0 * u))
+			if _fits(at):
+				global_position = at
+			return
+		from_t = float(key[0])
+		from = to
+
+
+func _land_deathblow() -> void:
+	if not is_instance_valid(_deathblow_target) or _deathblow_target.is_dead:
+		return
+	var foe := _deathblow_target
+	var at := foe.global_position + Vector2(0, -16 if foe is Creature else -40)
+	SlashFx.spawn(self, finisher["fx"], at, facing)
+	_puff_shadow(at, 22, Vector2(facing, -0.4))
+	SFX.play("hit", 0.7)
+	if foe.has_method("receive_deathblow"):
+		foe.receive_deathblow()
+	else:
+		foe.take_damage(999.0, 0.0)
+	_react(foe, finisher["react"] if foe.is_dead else "stagger")
+	_gain_power(POWER_DEATHBLOW)
+	deathblow_hit.emit()
+
+
+## The enemy's body answers the blow. Only its art moves, so any art set works.
+func _react(foe: Combatant, how: String) -> void:
+	var view = foe.get("sprite")
+	if not view is Node2D:
+		return
+	var home: Vector2 = view.position
+	var tw: Tween = view.create_tween()
+	match how:
+		"launch":
+			tw.tween_property(view, "position", home + Vector2(facing * 50, -90), 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+			tw.parallel().tween_property(view, "rotation", facing * 2.6, 0.45)
+			tw.tween_property(view, "position", home + Vector2(facing * 80, 0), 0.3).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		"fly":
+			tw.tween_property(view, "position", home + Vector2(facing * 120, -18), 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
+			tw.parallel().tween_property(view, "rotation", facing * 1.3, 0.3)
+		"slam":
+			tw.tween_property(view, "scale", Vector2(1.45, 0.35), 0.07)
+			tw.tween_property(view, "scale", Vector2(1.2, 0.7), 0.25)
+		"fall":
+			tw.tween_interval(0.14)  # a held breath before the body gives way
+			tw.tween_property(view, "rotation", facing * 1.45, 0.45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		_:  # a boss shaken by his first deathblow
+			tw.tween_property(view, "position", home + Vector2(facing * 34, 0), 0.08)
+			tw.tween_property(view, "position", home, 0.4).set_ease(Tween.EASE_IN_OUT)
+			return
+	tw.parallel().tween_property(view, "modulate", Color(0.25, 0.3, 0.7, 0.0), 0.5).set_delay(0.45)
 
 
 func _start_attack() -> void:
 	state = State.ATTACK
-	_state_timer = ATTACK_DURATION
 	_attack_hit_done = false
 	attack_shape.disabled = true
-	sprite.play("swing", true)
-	SFX.play("swing", randf_range(0.92, 1.08))
+	var box: RectangleShape2D = attack_shape.shape
+	if scythe_left > 0.0:
+		if not is_on_floor():
+			_move = SCYTHE_SPIN
+		else:
+			_combo = (_combo + 1) % SCYTHE_COMBO.size() if _combo_left > 0.0 else 0
+			_move = SCYTHE_COMBO[_combo]
+		_hit_list.clear()
+		_state_timer = _move[1]
+		box.size = _move[6]
+		attack_hitbox.position.x = float(_move[7]) * facing
+		sprite.play(_move[0], true)
+		SFX.play("swing", randf_range(0.66, 0.74))
+	else:
+		_move = []
+		box.size = Vector2(36, 28)
+		_state_timer = ATTACK_DURATION
+		sprite.play("swing", true)
+		SFX.play("swing", randf_range(0.92, 1.08))
+
+
+func _strike(foe: Combatant, damage: float, posture_amount: float) -> void:
+	SFX.play("hit", 1.12)
+	if foe.is_posture_broken:
+		foe.take_damage(damage * 0.25, 0.0)
+	else:
+		foe.take_damage(damage, posture_amount)
+	_gain_power(POWER_HIT)
 
 
 func _start_deflect() -> void:
 	state = State.DEFLECT
 	_state_timer = DEFLECT_WINDOW
 	spark.visible = false
-	sprite.play("parry", true)
+	sprite.play(_art("parry"), true)
 
 
 func _start_deathblow() -> void:
 	if not is_instance_valid(_deathblow_target):
 		return
 	face_toward(_deathblow_target.global_position.x)
+	finisher = Finishers.pick(Finishers.kind_of(_deathblow_target), _last_finisher)
 	state = State.DEATHBLOW
-	_state_timer = DEATHBLOW_DURATION
+	_state_timer = finisher["time"]
 	_attack_hit_done = false
 	_deathblow_start = global_position
-	_deathblow_end = Vector2(
-		_deathblow_target.global_position.x - facing * 42.0,
-		global_position.y
-	)
-	sprite.play("deathblow", true)
+	_deathblow_end = _deathblow_target.global_position
+	sprite.flip_h = facing < 0
+	sprite.play("s_finisher" if scythe_left > 0.0 else finisher["clip"], true)
 	SFX.play("deathblow")
 	requested_deathblow.emit()
+
+
+# --- Power: the bar, the scythe and the life drain ------------------------------
+
+func _gain_power(amount: float) -> void:
+	if scythe_left > 0.0:
+		return
+	power = minf(POWER_MAX, power + amount)
+	power_changed.emit(power)
+
+
+## The animation name for his current weapon.
+func _art(anim: String) -> String:
+	if scythe_left > 0.0 and anim in ["idle", "run", "jump", "fall", "parry", "hurt", "dash", "double_jump"]:
+		return "s_" + anim
+	return anim
+
+
+func _try_scythe() -> void:
+	if state != State.IDLE or power < POWER_MAX or scythe_left > 0.0:
+		return
+	state = State.TRANSFORM
+	_state_timer = TRANSFORM_TIME
+	scythe_left = SCYTHE_TIME
+	sprite.play("transform", true)
+	SFX.play("transform")
+	Cine.play(self, 1.75, TRANSFORM_TIME + 0.15)
+
+
+func _process_transform(delta: float) -> void:
+	velocity.x = move_toward(velocity.x, 0.0, FRICTION * 2.0 * delta)
+	if _state_timer <= 0.0:
+		state = State.IDLE
+
+
+## The scythe lasts SCYTHE_TIME; the bar empties with it.
+func _tick_scythe(delta: float) -> void:
+	if scythe_left <= 0.0 or state == State.TRANSFORM:
+		return
+	scythe_left = maxf(0.0, scythe_left - delta)
+	power = POWER_MAX * scythe_left / SCYTHE_TIME
+	power_changed.emit(power)
+	if scythe_left <= 0.0:
+		SlashFx.spawn(self, "dark", global_position + Vector2(0, -44), facing)
+		SFX.play("transform", 1.5)
+
+
+## Enemies close enough to drain.
+func _drain_targets() -> Array:
+	var circle := CircleShape2D.new()
+	circle.radius = DRAIN_RANGE
+	var q := PhysicsShapeQueryParameters2D.new()
+	q.shape = circle
+	q.transform = Transform2D(0.0, global_position + Vector2(0, -30))
+	q.collision_mask = 4
+	var found: Array = []
+	for hit in get_world_2d().direct_space_state.intersect_shape(q, 16):
+		var foe = hit["collider"]
+		if foe is Combatant and foe != self and not foe.is_dead and not foe in found:
+			found.append(foe)
+	return found
+
+
+func _try_drain() -> void:
+	if state != State.IDLE or not is_on_floor() or scythe_left > 0.0 or power < DRAIN_COST:
+		return
+	var targets := _drain_targets()
+	if targets.is_empty():
+		return
+	power -= DRAIN_COST
+	power_changed.emit(power)
+	face_toward(targets[0].global_position.x)
+	state = State.DRAIN
+	_state_timer = DRAIN_TIME
+	velocity = Vector2.ZERO
+	sprite.flip_h = facing < 0
+	sprite.play("drain", true)
+	Cine.play(self, 1.8, DRAIN_FROM + 0.35)  # close on the glove, then back out for the pull
+
+
+func _process_drain(delta: float) -> void:
+	velocity.x = 0.0
+	var elapsed := DRAIN_TIME - _state_timer
+	if elapsed >= DRAIN_FROM and elapsed <= DRAIN_TO:
+		if _drain_fx == null:
+			SFX.play("drain")
+			_drain_fx = SlashFx.spawn(self, "drain", global_position + Vector2(facing * 32, -54), facing)
+		var ends: Array = []
+		for foe in _drain_targets():
+			var boss: bool = "is_boss" in foe and foe.is_boss
+			var got: float = foe.drain(DRAIN_PER_SECOND * delta, 1.0 if boss else 0.0)
+			health = minf(max_health, health + got * DRAIN_HEAL)
+			ends.append(foe.global_position + Vector2(0, -16 if foe is Creature else -44) - _drain_fx.global_position)
+		health_changed.emit(health, max_health)
+		_drain_fx.targets = ends
+	elif elapsed > DRAIN_TO:
+		_end_drain()
+	if _state_timer <= 0.0:
+		_end_drain()
+		state = State.IDLE
+
+
+func _end_drain() -> void:
+	if is_instance_valid(_drain_fx):
+		_drain_fx.queue_free()
+	_drain_fx = null
 
 
 func is_deflecting() -> bool:
@@ -327,9 +822,12 @@ func is_performing_deathblow() -> bool:
 func receive_enemy_attack(attacker: Combatant, damage: float, posture_on_hit: float) -> Dictionary:
 	if is_dead or state == State.DEATHBLOW:
 		return {"deflected": false, "killed": false}
+	if state in [State.DASH, State.DRAIN, State.TRANSFORM]:  # nothing lands on him
+		return {"deflected": false, "killed": false, "dodged": true}
 
 	if is_deflecting():
 		perfect_deflect.emit()
+		_gain_power(POWER_PARRY)
 		attacker.add_posture(DEFLECT_POSTURE_TO_ENEMY)
 		velocity.x = -facing * 28.0
 		_parry_success_flash = 0.16
@@ -341,6 +839,7 @@ func receive_enemy_attack(attacker: Combatant, damage: float, posture_on_hit: fl
 	state = State.HURT
 	_state_timer = HURT_LOCK
 	_play_anim("hurt")
+	_end_drain()
 	SFX.play("hit", randf_range(0.9, 1.05))
 	velocity.x = -facing * 140.0
 	attack_shape.disabled = true
@@ -361,7 +860,7 @@ func clear_deathblow_target() -> void:
 
 
 func _update_deathblow_prompt() -> void:
-	deathblow_prompt.visible = can_deathblow and state != State.DEATHBLOW
+	deathblow_prompt.visible = can_deathblow and not state in [State.DEATHBLOW, State.DRAIN, State.TRANSFORM]
 	if deathblow_prompt.visible:
 		var final_boss: bool = is_instance_valid(_deathblow_target) and "is_boss" in _deathblow_target \
 			and _deathblow_target.is_boss and _deathblow_target.is_final_deathblow()
@@ -372,14 +871,15 @@ func _update_deathblow_prompt() -> void:
 
 func _update_visuals() -> void:
 	sprite.flip_h = facing < 0
-	attack_hitbox.position.x = 36.0 * facing
+	var reach := 36.0 if _move.is_empty() or state != State.ATTACK else float(_move[7])
+	attack_hitbox.position.x = reach * facing
 	if _parry_success_flash <= 0.0:
 		spark.position = Vector2(26.0 * facing, -30.0)
 	# Brief landing squash so jumps feel grounded
 	if _land_squash > 0.0:
 		var k := _land_squash / LAND_DUST_TIME
 		sprite.scale = Vector2(1.0 + 0.08 * k, 1.0 - 0.12 * k)
-	elif not is_on_floor():
+	elif not is_on_floor() and state == State.IDLE and not String(sprite.animation).ends_with("double_jump"):
 		# Stretch on the rise, settle at the apex.
 		var k := clampf(-velocity.y / 450.0, -0.4, 1.0)
 		sprite.scale = Vector2(1.0 - 0.06 * k, 1.0 + 0.08 * k)
@@ -388,6 +888,7 @@ func _update_visuals() -> void:
 
 
 func _play_anim(anim: String) -> void:
+	anim = _art(anim)
 	if sprite.animation != StringName(anim) or not sprite.is_playing():
 		sprite.play(anim)
 
@@ -396,18 +897,16 @@ func _on_attack_hitbox_area_entered(area: Area2D) -> void:
 	if state != State.ATTACK or _attack_hit_done:
 		return
 	var parent := area.get_parent()
-	if parent is Combatant and parent != self and not parent.is_dead:
+	if parent is Combatant and parent != self and not parent.is_dead and _move.is_empty():
 		_attack_hit_done = true
-		SFX.play("hit", 1.12)
-		if parent.is_posture_broken:
-			parent.take_damage(ATTACK_DAMAGE * 0.25, 0.0)
-		else:
-			parent.take_damage(ATTACK_DAMAGE, ATTACK_POSTURE)
+		_strike(parent, ATTACK_DAMAGE, ATTACK_POSTURE)
 
 
 func _on_died() -> void:
 	state = State.DEAD
 	attack_shape.disabled = true
+	scythe_left = 0.0
+	_end_drain()
 	_play_anim("dead")
 
 
