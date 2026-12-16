@@ -1327,9 +1327,23 @@ func _draw_katana(grip: Vector2, sdir: Vector2) -> void:
 		for i in range(edge.size() - 1, -1, -1):
 			face.append(edge[i])
 		draw_colored_polygon(_xf(t, face), Color(0.93, 0.95, 1.0))
+		var wave: Array = []  # a soft misty hamon along the temper line
+		for i in 29:
+			var u := i / 28.0
+			wave.append(Vector2(36.0 * u * u - 3.0 + sin(u * 70.0) * 2.2 + u, 14.0 + u * (BLADE_LEN - 34.0)))
+		draw_polyline(_xf(t, wave), Color(1.0, 1.0, 1.0, 0.55), 3.0, true)
 		draw_polyline(_xf(t, temper), Color(0.72, 0.77, 0.88), 2.0, true)
 	_blade_piece("hilt", guard, p("sword") + 180.0, Vector2(1.1, 1.05))
-	_shape(t, [Vector2(-8, 2), Vector2(8, 2), Vector2(7, 18), Vector2(-7, 18)], Color(0, 0, 0) if zones else Color(0.78, 0.62, 0.32), 3.0)
+	# Habaki: a brass collar where the blade leaves the guard.
+	_shape(t, [Vector2(-8, 4), Vector2(8, 4), Vector2(7, 24), Vector2(-7, 24)], Color(0, 0, 0) if zones else Color(0.8, 0.62, 0.3), 3.0)
+	# Tsuba: a round dark iron guard with a gold rim, seen edge-on as an oval.
+	var disc: Array = []
+	for i in 16:
+		var a := TAU * i / 16.0
+		disc.append(Vector2(cos(a) * 24.0, 1.0 + sin(a) * 6.0))
+	_shape(t, disc, Color(0, 0, 0) if zones else Color(0.14, 0.12, 0.14), 3.0)
+	if not zones:
+		draw_polyline(_xf(t, disc.slice(8, 16) + [disc[0]]), Color(0.86, 0.68, 0.32), 2.5, true)
 
 
 ## Clip: [start, end, direction the blade must turn (+1 forward/down, -1 rising)].
