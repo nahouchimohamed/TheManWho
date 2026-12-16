@@ -1953,6 +1953,58 @@
     ]
    }
   },
+  "k_heavy": {
+   "frames": 30,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     235,
+     155
+    ],
+    "left": [
+     235,
+     155
+    ]
+   },
+   "anchor": {
+    "right": [
+     82.5,
+     152.0
+    ],
+    "left": [
+     152.5,
+     152.0
+    ]
+   }
+  },
+  "k_heavy_hold": {
+   "frames": 16,
+   "columns": 8,
+   "fps": 12,
+   "loop": true,
+   "frame": {
+    "right": [
+     133,
+     115
+    ],
+    "left": [
+     133,
+     115
+    ]
+   },
+   "anchor": {
+    "right": [
+     83.5,
+     112.0
+    ],
+    "left": [
+     49.5,
+     112.0
+    ]
+   }
+  },
   "k_up": {
    "frames": 18,
    "columns": 8,

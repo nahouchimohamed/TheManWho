@@ -152,6 +152,21 @@ func _initialize() -> void:
 	await _frames(4)
 	_check(not p.is_on_floor() and p.velocity.y < 0.0, "jump cancels a cut")
 
+	# Katana heavy: hold into the stance, let go to dash through.
+	await _reset("katana")
+	var mark = await _dummy("shade", 120.0)
+	var hx0: float = p.global_position.x
+	Input.action_press("attack")
+	await create_timer(0.75).timeout
+	_check(p.state == p.State.HOLD and String(p.sprite.animation) == "k_heavy_hold", "holding strike sinks him into the katana stance (%s)" % p.sprite.animation)
+	await _shot("katana_hold")
+	Input.action_release("attack")
+	await _frames(9)
+	await _shot("katana_heavy")
+	await _frames(40)
+	_check(mark.health < 999.0 - 30.0 and p.global_position.x > mark.global_position.x, "letting go draws and cuts straight through (%.0f damage)" % (999.0 - mark.health))
+	_check(p.global_position.x - hx0 < 260.0, "and he stops just past (%.0f px)" % (p.global_position.x - hx0))
+
 	# Spear charge.
 	await _reset("spear")
 	var far = await _dummy("shade", 170.0)

@@ -1,0 +1,39 @@
+{
+	"enabled": true,
+	"clip": "k_heavy",
+	"length": 0.62,
+	"active": [
+		0.07,
+		0.24
+	],
+	"cancel": 0.42,
+	"damage": 42,
+	"posture": 55,
+	"box": [
+		110,
+		70
+	],
+	"offset": [
+		20,
+		-36
+	],
+	"knock": [
+		160,
+		-90
+	],
+	"recoil": 0,
+	"stop": 0.12,
+	"shake": 2.6,
+	"lunge": [
+		1050,
+		0.05,
+		0.2
+	],
+	"ghosts": true,
+	"streak": "#dff0ff",
+	"fx": "spark",
+	"color": "#ffffff",
+	"sound": "swing",
+	"pitch": 0.7,
+	"_doc": "Hold strike: he sinks low, blade at his side; let go and he draws and dashes straight through."
+}

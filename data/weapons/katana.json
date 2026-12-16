@@ -4,12 +4,18 @@
 	"order": 0,
 	"color": "#cfe4ff",
 	"prefix": "",
-	"combo": ["katana_1", "katana_2", "katana_3"],
+	"combo": [
+		"katana_1",
+		"katana_2",
+		"katana_3"
+	],
 	"up": "katana_up",
 	"air": "katana_air",
 	"down": "katana_down",
 	"dash": "katana_dash",
 	"counter": "katana_counter",
 	"sheathe": true,
-	"note": "Balanced. Parry, then strike for a counter."
+	"note": "Balanced. Hold strike for a drawing cut that dashes through.",
+	"heavy": "katana_heavy",
+	"heavy_hold": "k_heavy_hold"
 }
