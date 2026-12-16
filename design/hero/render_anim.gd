@@ -124,6 +124,34 @@ const HERO := {"idle": [48, 16.8, true], "walk": [24, 24.0, true], "run": [16, 3
 	"sp_finisher": [49, 48.0, false],
 	"sp_air": [20, 48.0, false],
 	"sp_rush": [21, 48.0, false],
+	"dg_idle": [20, 12.5, true],
+	"dg_run": [16, 33.1, true],
+	"dg_fall": [8, 12.0, true],
+	"dg_dash": [4, 24.0, true],
+	"dg_jump": [15, 48.0, false],
+	"dg_apex": [13, 48.0, false],
+	"dg_land": [11, 48.0, false],
+	"dg_run_start": [7, 48.0, false],
+	"dg_run_stop": [12, 48.0, false],
+	"dg_turn": [7, 48.0, false],
+	"dg_double_jump": [17, 48.0, false],
+	"dg_parry": [14, 48.0, false],
+	"dg_hurt": [15, 48.0, false],
+	"dg_1": [15, 48.0, false],
+	"dg_2": [15, 48.0, false],
+	"dg_3": [21, 48.0, false],
+	"dg_up": [18, 48.0, false],
+	"dg_down": [19, 48.0, false],
+	"dg_air": [20, 48.0, false],
+	"dg_rush": [20, 48.0, false],
+	"dg_counter": [23, 48.0, false],
+	"dg_heavy_hold": [16, 12.0, true],
+	"dg_heavy": [35, 48.0, false],
+	"dg_finisher": [49, 48.0, false],
+	"dg_finisher_air": [44, 48.0, false],
+	"dg_chain_throw": [13, 48.0, false],
+	"dg_chain_zip": [15, 48.0, false],
+	"dg_wall_cling": [14, 10.0, true],
 	"sp_heavy_hold": [16, 12.0, true],
 	"sp_counter": [24, 48.0, false],
 	"sp_plunge": [44, 48.0, false],
@@ -207,7 +235,7 @@ static func _comes_from(clip: String) -> String:
 	if clip.begins_with("s_"):
 		return "s_idle"
 	var pre := ""
-	for p in ["sp_", "bw_", "ch_", "kd_"]:
+	for p in ["sp_", "bw_", "ch_", "kd_", "dg_"]:
 		if clip.begins_with(p):
 			pre = p
 	var base := clip.substr(pre.length())
@@ -215,6 +243,8 @@ static func _comes_from(clip: String) -> String:
 		return base + "_hold"
 	if clip == "sp_charge":
 		return "sp_heavy_hold"
+	if clip == "dg_heavy":
+		return "dg_heavy_hold"
 	if clip.ends_with("_counter"):
 		return pre + "parry"
 	return pre + str({"run_stop": "run", "turn": "run", "land": "fall", "apex": "jump", "chain_zip": "fall"}.get(base, "idle"))
@@ -223,8 +253,8 @@ static func _comes_from(clip: String) -> String:
 func _render(rig: Node2D, clip: String, spec: Array, file: String) -> void:
 	var real := "swing" if clip == "swing_b" else clip
 	var speed := {"walk": Vector2(90, 0), "run": Vector2(250, 0), "jump": Vector2(0, -300), "fall": Vector2(0, 300), "dash": Vector2(600, 0), "double_jump": Vector2(0, -300), "s_run": Vector2(250, 0), "s_jump": Vector2(0, -300), "s_fall": Vector2(0, 300), "s_dash": Vector2(600, 0)}
-	var base := clip.substr(3) if clip.substr(0, 3) in ["sp_", "bw_", "ch_", "kd_"] else clip
-	rig.body_velocity = speed.get(base, speed.get({"apex": "fall", "run_start": "run", "k_dash": "dash", "k_heavy": "dash", "rush": "dash", "charge": "dash"}.get(base, ""), Vector2.ZERO))
+	var base := clip.substr(3) if clip.substr(0, 3) in ["sp_", "bw_", "ch_", "kd_", "dg_"] else clip
+	rig.body_velocity = speed.get(base, speed.get({"apex": "fall", "run_start": "run", "k_dash": "dash", "k_heavy": "dash", "rush": "dash", "charge": "dash", "heavy": "dash"}.get(base, ""), Vector2.ZERO))
 	var frames: int = spec[0]
 	var fps: float = spec[1]
 	var loops: bool = spec[2]

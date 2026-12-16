@@ -83,7 +83,7 @@ func _is_scythe() -> bool:
 ## "sp_", "bw_", "ch_" or "" (katana). The scythe keeps its own "s_" test.
 func _weapon() -> String:
 	var clip := String(animation)
-	for pre in ["sp_", "bw_", "ch_", "kd_"]:
+	for pre in ["sp_", "bw_", "ch_", "kd_", "dg_"]:
 		if clip.begins_with(pre):
 			return pre
 	return ""
@@ -203,12 +203,16 @@ func _draw() -> void:
 	var far: Array
 	var near_hand := Vector2.ZERO
 	var far_hand := Vector2.ZERO
+	var off_hand := Vector2.ZERO
+	var off_dir := Vector2.RIGHT
 	if drawn:
 		# Right hand at the guard, left hand near the end of the handle, whichever side is near.
 		var grip := _grip(waist)
 		var free_hand := shoulder + _dir(fa) * a + _dir(fa + p("la_b")) * (b - 18.0)
 		var spread := SPEAR_HANDS if _weapon() == "sp_" else 50.0  # spear: hands far apart on the shaft
 		var rear := free_hand.lerp(grip - sdir * spread, clampf(p("two_hand"), 0.0, 1.0))
+		off_hand = free_hand
+		off_dir = -_dir(fa + p("la_b"))
 		if _weapon() == "bw_" and p("nock") > 0.5:
 			rear = grip - sdir * (30.0 + 105.0 * p("draw"))
 		near_hand = rear if facing_left else grip
@@ -384,6 +388,9 @@ func _draw() -> void:
 				_draw_bow(_grip(waist), sdir)
 			"ch_":
 				_draw_sickle(_grip(waist), sdir, far_hand)
+			"dg_":  # near hand forward grip, the other reversed, the blade back along the forearm
+				_draw_dagger(off_hand, off_dir, Color(0.82, 0.82, 0.9))
+				_draw_dagger(_grip(waist), sdir, Color.WHITE)
 			_:
 				if scythe:
 					_draw_scythe(_grip(waist), sdir)
@@ -418,7 +425,7 @@ func _grip(waist: Vector2) -> Vector2:
 func _waist() -> Vector2:
 	var waist := WAIST + Vector2(p("hip_x"), p("hip_y")) * U
 	if _base_name() in ["run", "jump", "apex", "fall", "sit_tree", "dash", "double_jump", "hang", "climb", "spin", "down", "chain_zip", "wall_cling"] \
-			or animation in [&"f_plunge", &"f_drive", &"f_air", &"k_down", &"k_air", &"sp_down", &"sp_air", &"sp_plunge"]:
+			or animation in [&"f_plunge", &"f_drive", &"f_air", &"k_down", &"k_air", &"sp_down", &"sp_air", &"sp_plunge", &"dg_down", &"dg_air", &"dg_finisher_air"]:
 		return waist
 	# Whatever is lowest (a boot, or a knee when kneeling) rests on the floor.
 	var lowest := -INF
@@ -451,6 +458,8 @@ static func _stride(u: float, table: Array = STRIDE) -> Vector2:
 
 ## Heavy stances: held while strike is held (each weapon its own). Key "" is the katana.
 const HEAVY_HOLD := {
+	"dg_": {"torso": 36.0, "head": -28.0, "hip_y": 21.0, "hip_x": 0.0, "th_f": -78.0, "sh_f": 98.0, "th_b": 50.0, "sh_b": 70.0,
+		"grip_x": -4.0, "grip_y": -14.0, "sword": 118.0, "two_hand": 0.0, "ua_b": 54.0, "la_b": -36.0},
 	"sp_": {"torso": 20.0, "head": -16.0, "hip_y": 17.0, "hip_x": -2.0, "th_f": -66.0, "sh_f": 70.0, "th_b": 54.0, "sh_b": 58.0,
 		"grip_x": -2.0, "grip_y": -14.0, "sword": 266.0, "two_hand": 1.0},
 	"": {"torso": 46.0, "head": -34.0, "hip_y": 19.0, "hip_x": 3.0, "th_f": -72.0, "sh_f": 84.0, "th_b": 64.0, "sh_b": 22.0,
@@ -464,12 +473,14 @@ const CARRY := {
 	"sp_": {"grip_x": 13.0, "grip_y": -17.0, "sword": 252.0, "two_hand": 1.0},
 	"bw_": {"grip_x": 9.0, "grip_y": -9.0, "sword": 292.0, "two_hand": 0.0},
 	"ch_": {"grip_x": 9.0, "grip_y": -10.0, "sword": 318.0, "two_hand": 0.0, "edge": -1.0},
+	"dg_": {"grip_x": 9.0, "grip_y": -13.0, "sword": 292.0, "two_hand": 0.0, "ua_b": -28.0, "la_b": -64.0},
 }
 const RUN_CARRY := {
 	"kd_": {"grip_x": -5.0, "grip_y": -6.0, "sword": 432.0, "two_hand": 0.0},
 	"sp_": {"grip_x": 9.0, "grip_y": -12.0, "sword": 262.0, "two_hand": 1.0},
 	"bw_": {"grip_x": 3.0, "grip_y": -8.0, "sword": 318.0, "two_hand": 0.0},
 	"ch_": {"grip_x": -3.0, "grip_y": -7.0, "sword": 404.0, "two_hand": 0.0},
+	"dg_": {"grip_x": 2.0, "grip_y": -9.0, "sword": 304.0, "two_hand": 0.0, "ua_b": 52.0, "la_b": -50.0},
 }
 
 
@@ -769,6 +780,7 @@ func _add_moves(c: Dictionary, ready: Dictionary, k: Callable, move: Callable, s
 			c[pre + clip] = {"length": c[clip]["length"], "keys": keys}
 		c[pre + "wall_cling"] = {"loop": true, "procedural": true}
 	_add_spear(c, ready, move, s)
+	_add_daggers(c, ready, move, s)
 
 
 ## The spear: front hand near the blade, rear hand far down the shaft, held across him.
@@ -807,6 +819,54 @@ func _add_spear(c: Dictionary, ready: Dictionary, move: Callable, s: Dictionary)
 		[0.6, sp.call(32.0, 262.0, 30.0, -20.0, lunge)], [0.76, sp.call(-12.0, 200.0, 12.0, -40.0, s["tall"]), "snap"], [0.98, sp.call(-12.0, 198.0, 11.0, -41.0, s["tall"])], [1.14, rest]])
 	c["sp_plunge"] = move.call(0.9, [[0.0, rest.merged(tuck, true)], [0.2, sp.call(-6.0, 330.0, 6.0, -36.0, tuck), "out"], [0.34, sp.call(30.0, 360.0, 10.0, 0.0, s["low"]), "snap"],
 		[0.66, sp.call(32.0, 360.0, 10.0, 1.0, s["low"])], [0.9, rest, "out"]])
+
+
+## Twin daggers: the near one held forward, the far one reversed along the forearm.
+## Quick, low, never still: every key sets both arms (sword/grip for the near hand,
+## ua_b/la_b for the far one).
+func _add_daggers(c: Dictionary, ready: Dictionary, move: Callable, s: Dictionary) -> void:
+	var crouch := {"torso": 16.0, "head": -10.0, "hip_y": 10.0, "th_f": -42.0, "sh_f": 54.0, "th_b": 38.0, "sh_b": 30.0}
+	var rest: Dictionary = ready.merged(crouch, true).merged(CARRY["dg_"], true)
+	var lunge := {"hip_y": 12.0, "hip_x": 8.0, "th_f": -72.0, "sh_f": 70.0, "th_b": 62.0, "sh_b": 4.0}
+	var tuck: Dictionary = s["tuck"]
+	var dg := func(torso: float, sword: float, gx: float, gy: float, ub: float, lb: float, extra: Dictionary = {}) -> Dictionary:
+		return rest.merged({"torso": torso, "sword": sword, "grip_x": gx, "grip_y": gy, "ua_b": ub, "la_b": lb}.merged(extra, true), true)
+	c["dg_1"] = move.call(0.3, [[0.0, rest], [0.05, dg.call(8.0, 196.0, 4.0, -30.0, 30.0, -60.0), "out"], [0.1, dg.call(22.0, 330.0, 20.0, -12.0, 40.0, -50.0, lunge), "linear"],
+		[0.18, dg.call(22.0, 336.0, 19.0, -11.0, 40.0, -50.0, lunge)], [0.3, rest]])
+	c["dg_2"] = move.call(0.3, [[0.0, rest], [0.05, dg.call(-6.0, 330.0, 2.0, -12.0, 76.0, -60.0), "out"], [0.1, dg.call(24.0, 340.0, 6.0, -10.0, -104.0, -8.0, lunge), "snap"],
+		[0.18, dg.call(24.0, 340.0, 6.0, -10.0, -100.0, -10.0, lunge)], [0.3, rest]])
+	c["dg_3"] = move.call(0.42, [[0.0, rest], [0.1, dg.call(-8.0, 168.0, 6.0, -38.0, -152.0, -22.0, s["tall"]), "out"],
+		[0.17, dg.call(30.0, 330.0, 20.0, -8.0, -58.0, 30.0, lunge), "snap"], [0.28, dg.call(30.0, 334.0, 19.0, -7.0, -56.0, 30.0, lunge)], [0.42, rest]])
+	c["dg_up"] = move.call(0.36, [[0.0, rest], [0.06, dg.call(20.0, 330.0, 6.0, -6.0, 30.0, -40.0, s["low"]), "out"],
+		[0.13, dg.call(-10.0, 190.0, 8.0, -44.0, -170.0, -6.0, s["tall"]), "snap"], [0.24, dg.call(-10.0, 188.0, 8.0, -44.0, -168.0, -6.0, s["tall"])], [0.36, rest]])
+	c["dg_down"] = move.call(0.38, [[0.0, rest.merged(tuck, true)], [0.06, dg.call(4.0, 260.0, 8.0, -30.0, -120.0, -20.0, tuck), "out"],
+		[0.11, dg.call(30.0, 356.0, 8.0, -2.0, 6.0, 8.0, tuck), "snap"], [0.28, dg.call(30.0, 356.0, 8.0, -2.0, 6.0, 8.0, tuck)], [0.38, rest.merged(tuck, true)]])
+	c["dg_air"] = move.call(0.4, [[0.0, rest.merged(tuck, true)], [0.04, dg.call(10.0, 270.0, 22.0, -20.0, -90.0, 0.0, tuck), "out"],
+		[0.3, dg.call(10.0, 272.0, 22.0, -20.0, -90.0, 0.0, tuck)], [0.4, rest.merged(tuck, true)]])
+	c["dg_rush"] = move.call(0.4, [[0.0, dg.call(36.0, 280.0, 4.0, -12.0, 40.0, -40.0, s["low"])], [0.04, dg.call(40.0, 274.0, 26.0, -16.0, -84.0, -10.0, lunge), "snap"],
+		[0.24, dg.call(40.0, 274.0, 26.0, -16.0, -84.0, -10.0, lunge)], [0.4, rest]])
+	var cross: Dictionary = dg.call(-4.0, 202.0, 10.0, -32.0, -140.0, -40.0, {"hip_y": 9.0})
+	c["dg_parry"] = move.call(0.28, [[0.0, rest], [0.05, cross, "snap"], [0.21, cross], [0.28, rest]])
+	c["dg_counter"] = move.call(0.46, [[0.0, cross], [0.08, dg.call(22.0, 330.0, 22.0, -12.0, 60.0, -40.0, lunge), "snap"],
+		[0.16, dg.call(24.0, 250.0, 14.0, -24.0, -102.0, -10.0, lunge), "snap"], [0.26, dg.call(34.0, 272.0, 28.0, -17.0, -90.0, -6.0, lunge), "snap"],
+		[0.34, dg.call(32.0, 272.0, 27.0, -17.0, -90.0, -6.0, lunge)], [0.46, rest]])
+	c["dg_heavy_hold"] = {"loop": true, "procedural": true}
+	# The flurry: cut after cut, the hands taking turns, while he blinks forward.
+	var keys := [[0.0, rest.merged(HEAVY_HOLD["dg_"], true)]]
+	var t := 0.04
+	for i in 7:
+		var near_turn := i % 2 == 0
+		keys.append([t, dg.call(30.0 + (i % 3) * 3.0, 330.0 if near_turn else 196.0, 22.0 if near_turn else 10.0, -12.0 if near_turn else -30.0,
+			60.0 if near_turn else -110.0, -40.0 if near_turn else -6.0, lunge), "snap"])
+		t += 0.06
+	keys.append([0.5, dg.call(34.0, 272.0, 28.0, -17.0, -90.0, -6.0, lunge), "snap"])
+	keys.append([0.72, rest, "smooth"])
+	c["dg_heavy"] = move.call(0.72, keys)
+	c["dg_finisher"] = move.call(1.0, [[0.0, rest], [0.2, dg.call(8.0, 200.0, 4.0, -32.0, -150.0, -20.0, s["tall"]), "out"],
+		[0.3, dg.call(30.0, 330.0, 20.0, -10.0, -58.0, 30.0, lunge), "snap"], [0.44, dg.call(32.0, 272.0, 30.0, -18.0, -92.0, -4.0, lunge), "snap"],
+		[0.7, dg.call(30.0, 272.0, 29.0, -18.0, -92.0, -4.0, lunge)], [0.82, dg.call(10.0, 120.0, 0.0, -24.0, 60.0, -40.0, s["tall"]), "snap"], [1.0, rest]])
+	c["dg_finisher_air"] = move.call(0.9, [[0.0, rest.merged(tuck, true)], [0.1, dg.call(10.0, 270.0, 22.0, -20.0, -90.0, 0.0, tuck), "out"],
+		[0.4, dg.call(30.0, 356.0, 10.0, -2.0, 6.0, 8.0, s["low"]), "snap"], [0.66, dg.call(30.0, 356.0, 10.0, -1.0, 6.0, 8.0, s["low"])], [0.9, rest, "out"]])
 
 
 ## The gloved arm: up in front of the chest while the glove comes off, then thrust out.
@@ -911,7 +971,7 @@ func _draw_scythe(grip: Vector2, sdir: Vector2) -> void:
 
 
 func spring_omega(key: String) -> float:
-	if key in ["edge", "draw", "nock", "thrown"] or (animation in [&"run", &"walk", &"s_run", &"sp_run", &"bw_run", &"ch_run"] and (key.begins_with("th_") or key.begins_with("sh_"))):
+	if key in ["edge", "draw", "nock", "thrown"] or (animation in [&"run", &"walk", &"s_run", &"sp_run", &"bw_run", &"ch_run", &"dg_run", &"kd_run"] and (key.begins_with("th_") or key.begins_with("sh_"))):
 		return 0.0
 	return super.spring_omega(key)
 
@@ -1089,6 +1149,36 @@ func _draw_spear(grip: Vector2, sdir: Vector2) -> void:
 	draw_circle(butt, 8.0, Color(0.74, 0.58, 0.3))
 
 
+const DAGGER_LEN := 150.0
+
+
+## A short curved blade: dark steel, a violet edge that glows faintly, a wrapped grip.
+func _draw_dagger(hand: Vector2, along: Vector2, tint: Color) -> void:
+	var side := along.rotated(PI / 2.0)
+	var at := func(a: float, s: float) -> Vector2: return hand - FLOOR + along * a + side * s
+	var ink := Color(0, 0, 0) if zones else Color(0.03, 0.02, 0.05)
+	var grip_line := PackedVector2Array([at.call(-34.0, 0.0), at.call(12.0, 0.0)])
+	draw_polyline(grip_line, ink, 14.0, not zones)
+	draw_polyline(grip_line, Color(0, 0, 0) if zones else Color(0.22, 0.16, 0.26) * tint, 8.0, not zones)
+	var blade := PackedVector2Array([at.call(16.0, -9.0), at.call(70.0, -12.0), at.call(124.0, -20.0), at.call(DAGGER_LEN, -30.0),
+		at.call(118.0, -6.0), at.call(70.0, 6.0), at.call(16.0, 8.0)])
+	draw_colored_polygon(blade, Color(0, 0, 0) if zones else Color(0.32, 0.33, 0.42) * tint)
+	var outline := blade.duplicate()
+	outline.append(blade[0])
+	draw_polyline(outline, ink, 4.0, not zones)
+	if zones:
+		return
+	var edge := PackedVector2Array([at.call(18.0, 6.0), at.call(70.0, 5.0), at.call(118.0, -7.0), at.call(DAGGER_LEN - 4.0, -28.0)])
+	draw_polyline(edge, Color(0.6, 0.4, 1.0, 0.35 * tint.r), 12.0, true)
+	draw_polyline(edge, Color(0.8, 0.7, 1.0) * tint, 3.0, true)
+	draw_line(at.call(14.0, -13.0), at.call(14.0, 13.0), ink, 9.0, true)  # guard
+	draw_line(at.call(14.0, -11.0), at.call(14.0, 11.0), Color(0.6, 0.55, 0.72) * tint, 4.0, true)
+	for k in 3:
+		var a := -26.0 + k * 12.0
+		draw_line(at.call(a, -5.0), at.call(a + 6.0, 5.0), Color(0.5, 0.42, 0.62) * tint, 2.5, true)
+	draw_circle(at.call(-36.0, 0.0), 6.0, Color(0.6, 0.55, 0.72) * tint)
+
+
 ## A tall recurve held at its grip; `sdir` is where it shoots.
 func _draw_bow(grip: Vector2, sdir: Vector2) -> void:
 	var side := sdir.rotated(PI / 2.0)
@@ -1194,6 +1284,9 @@ const TRAILS := {&"swing": Vector3(0.09, 0.21, 1), &"swing_b": Vector3(0.08, 0.1
 	&"k_counter": Vector3(0.08, 0.24, 0), &"k_air": Vector3(0.08, 0.22, 1), &"k_heavy": Vector3(0.04, 0.22, 1), &"f_air": Vector3(0.2, 0.36, 1), &"f_counter": Vector3(0.12, 0.46, 0),
 	&"sp_2": Vector3(0.1, 0.26, 1), &"sp_up": Vector3(0.08, 0.16, 0), &"sp_finisher": Vector3(0.6, 0.78, 0), &"sp_air": Vector3(0.08, 0.28, 1),
 	&"sp_counter": Vector3(0.08, 0.18, 1), &"sp_plunge": Vector3(0.2, 0.36, 1),
+	&"dg_1": Vector3(0.04, 0.14, 1), &"dg_3": Vector3(0.1, 0.2, 1), &"dg_up": Vector3(0.06, 0.16, -1), &"dg_down": Vector3(0.06, 0.13, 1),
+	&"dg_air": Vector3(0.04, 0.3, 0), &"dg_rush": Vector3(0.0, 0.1, 0), &"dg_counter": Vector3(0.06, 0.28, 0), &"dg_heavy": Vector3(0.02, 0.5, 0),
+	&"dg_finisher": Vector3(0.2, 0.6, 0), &"dg_finisher_air": Vector3(0.1, 0.5, 0),
 	&"ch_1": Vector3(0.07, 0.2, 1), &"ch_2": Vector3(0.11, 0.22, -1), &"ch_down": Vector3(0.07, 0.16, 1), &"ch_finisher": Vector3(0.46, 0.62, 0)}
 ## Weapon keys for carrying the scythe in the air.
 const SCYTHE_CARRY := {"grip_x": -3.0, "grip_y": -8.0, "sword": 45.0, "two_hand": 0.0, "edge": -1.0}
@@ -1204,7 +1297,8 @@ const GLOVE_OFF := 0.66       # seconds into "drain" when the glove leaves the h
 const SHEATHED_AT := 0.44
 ## Somersaults: clip -> start and end of the turn.
 const SPINS := {&"double_jump": Vector2(0.0, 0.3), &"s_double_jump": Vector2(0.0, 0.3), &"s_spin": Vector2(0.05, 0.36),
-	&"sp_double_jump": Vector2(0.0, 0.3), &"bw_double_jump": Vector2(0.0, 0.3), &"ch_double_jump": Vector2(0.0, 0.3), &"kd_double_jump": Vector2(0.0, 0.3)}
+	&"sp_double_jump": Vector2(0.0, 0.3), &"bw_double_jump": Vector2(0.0, 0.3), &"ch_double_jump": Vector2(0.0, 0.3), &"kd_double_jump": Vector2(0.0, 0.3),
+	&"dg_double_jump": Vector2(0.0, 0.3), &"dg_air": Vector2(0.04, 0.3), &"dg_finisher_air": Vector2(0.1, 0.4)}
 
 
 func _simulate(delta: float) -> void:
@@ -1245,6 +1339,8 @@ func _simulate(delta: float) -> void:
 			_trail.append([_clock - delta * (1.0 - u), grip + dir * (SPEAR_REACH - 160.0), grip + dir * (SPEAR_REACH + 10.0)])
 		elif _weapon() == "ch_":
 			_trail.append([_clock - delta * (1.0 - u), grip + dir * 60.0, grip + dir * 190.0])
+		elif _weapon() == "dg_":
+			_trail.append([_clock - delta * (1.0 - u), grip + dir * 40.0, grip + dir * (DAGGER_LEN + 20.0)])
 		elif _is_scythe():
 			_trail.append([_clock - delta * (1.0 - u), grip + dir * (SCYTHE_REACH - 90.0), grip + dir * (SCYTHE_REACH + 90.0)])
 		else:
@@ -1289,7 +1385,7 @@ func _trail_ribbon() -> void:
 		var ub := float(i) / (n - 1)
 		var quad := PackedVector2Array([(a[2] as Vector2) - FLOOR, (b[2] as Vector2) - FLOOR,
 			(b[2] as Vector2).lerp(b[1], ub) - FLOOR, (a[2] as Vector2).lerp(a[1], ua) - FLOOR])
-		var tint: Color = {"sp_": Color(1.0, 0.84, 0.55), "ch_": Color(0.72, 0.52, 1.0)}.get(_weapon(), Color(0.36, 0.52, 1.0) if _is_scythe() else Color(0.88, 0.94, 1.0))
+		var tint: Color = {"sp_": Color(1.0, 0.84, 0.55), "ch_": Color(0.72, 0.52, 1.0), "dg_": Color(0.7, 0.55, 1.0)}.get(_weapon(), Color(0.36, 0.52, 1.0) if _is_scythe() else Color(0.88, 0.94, 1.0))
 		var ca := Color(tint, 0.75 * ua)
 		var cb := Color(tint, 0.75 * ub)
 		if not Geometry2D.triangulate_polygon(quad).is_empty():

@@ -54,7 +54,7 @@ HIRES = {"hero": {"drain": 1.9, "transform": 1.9}}
 # otherwise vanish into the night.
 LIGHT = {"hero": {"rim": [0.62, 0.74, 1.0, 0.4], "rim_width": 2.5, "dir": [-0.55, -0.85], "lift": [0.02, 0.025, 0.05], "gain": 1.0}}
 
-SOUNDS = {"hero": {"sp_run": [[0, "footstep"], [8, "footstep"]], "kd_run": [[0, "footstep"], [8, "footstep"]], "bw_run": [[0, "footstep"], [8, "footstep"]], "ch_run": [[0, "footstep"], [8, "footstep"]], "run": [[0, "footstep"], [8, "footstep"]], "walk": [[0, "footstep"], [12, "footstep"]], "dead": [[13, "land"]]},
+SOUNDS = {"hero": {"sp_run": [[0, "footstep"], [8, "footstep"]], "kd_run": [[0, "footstep"], [8, "footstep"]], "dg_run": [[0, "footstep"], [8, "footstep"]], "bw_run": [[0, "footstep"], [8, "footstep"]], "ch_run": [[0, "footstep"], [8, "footstep"]], "run": [[0, "footstep"], [8, "footstep"]], "walk": [[0, "footstep"], [12, "footstep"]], "dead": [[13, "land"]]},
           "boss": {"walk": [[0, "footstep"], [12, "footstep"]], "dead": [[13, "land"]]},
           "shade": {}, "villager": {"dead": [[13, "land"]]}}  # first frames drawn bright, as a hit flash
 

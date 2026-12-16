@@ -73,10 +73,10 @@ func _initialize() -> void:
 	p = box.player
 	var lib = load("res://scripts/moves/move_library.gd")
 
-	_check(lib.wheel().map(func (w): return w["id"]) == ["katana", "spear", "bow"], "the wheel lists the weapons (the chain is its own button)")
+	_check(lib.wheel().map(func (w): return w["id"]) == ["katana", "spear", "bow", "daggers"], "the wheel lists the weapons (the chain is its own button)")
 
 	# Melee combos.
-	for row in [["katana", ["swing", "swing_b", "k_3"], 60.0], ["spear", ["sp_1", "sp_2", "sp_3"], 100.0]]:
+	for row in [["katana", ["swing", "swing_b", "k_3"], 60.0], ["spear", ["sp_1", "sp_2", "sp_3"], 100.0], ["daggers", ["dg_1", "dg_2", "dg_3"], 50.0]]:
 		await _reset(row[0])
 		_check(p.weapon == row[0], "%s in hand" % row[0])
 		var foe = await _dummy("shade", row[2])
@@ -166,6 +166,30 @@ func _initialize() -> void:
 	await _frames(40)
 	_check(mark.health < 999.0 - 30.0 and p.global_position.x > mark.global_position.x, "letting go draws and cuts straight through (%.0f damage)" % (999.0 - mark.health))
 	_check(p.global_position.x - hx0 < 260.0, "and he stops just past (%.0f px)" % (p.global_position.x - hx0))
+
+	# Dagger heavy: a crouch, then a blink forward cutting many times.
+	await _reset("daggers")
+	var dm = await _dummy("shade", 120.0)
+	Input.action_press("attack")
+	await create_timer(0.75).timeout
+	_check(String(p.sprite.animation) == "dg_heavy_hold", "holding strike crouches him with both daggers (%s)" % p.sprite.animation)
+	await _shot("dagger_hold")
+	Input.action_release("attack")
+	await _frames(14)
+	await _shot("dagger_heavy")
+	await _frames(40)
+	_check(999.0 - dm.health >= 24.0, "the flurry cuts again and again (%.0f damage)" % (999.0 - dm.health))
+	await _reset("daggers")
+	var dv = await _dummy("shade", 60.0)
+	dv.max_health = 45.0
+	dv.health = 45.0
+	dv.max_posture = 50.0
+	dv.add_posture(50.0)
+	await _tap("jump")
+	await _frames(10)
+	await _tap("deathblow")
+	_check(String(p.sprite.animation) == "dg_finisher_air", "a dagger deathblow from the air (%s)" % p.sprite.animation)
+	await _frames(90)
 
 	# Spear charge.
 	await _reset("spear")
@@ -354,7 +378,7 @@ func _initialize() -> void:
 	await _tap("attack")
 	await _frames(1)
 	_check(String(p.sprite.animation) == "k_3", "a switched-off cut drops out of the combo (%s)" % p.sprite.animation)
-	_check(lib.wheel().size() == 2, "a switched-off weapon leaves the wheel")
+	_check(lib.wheel().size() == 3, "a switched-off weapon leaves the wheel")
 	lib.toggle("moves", "katana_2")
 	lib.toggle("weapons", "bow")
 

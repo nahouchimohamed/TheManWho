@@ -1,0 +1,36 @@
+{
+	"enabled": true,
+	"clip": "dg_3",
+	"length": 0.42,
+	"active": [
+		0.15,
+		0.26
+	],
+	"cancel": 0.28,
+	"damage": 16,
+	"posture": 22,
+	"box": [
+		74,
+		60
+	],
+	"offset": [
+		38,
+		-34
+	],
+	"knock": [
+		260,
+		-60
+	],
+	"recoil": 70,
+	"stop": 0.07,
+	"shake": 1.2,
+	"lunge": [
+		260,
+		0.12,
+		0.2
+	],
+	"fx": "spark",
+	"color": "#cdb4ff",
+	"sound": "swing",
+	"pitch": 1.25
+}

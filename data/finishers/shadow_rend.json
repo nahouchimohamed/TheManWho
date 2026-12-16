@@ -1,0 +1,37 @@
+{
+	"enabled": true,
+	"name": "Shadow Rend",
+	"kinds": [
+		"shade",
+		"boss",
+		"crawler",
+		"flyer"
+	],
+	"weapon": "daggers",
+	"order": 40,
+	"clip": "dg_finisher",
+	"time": 1.0,
+	"hit": 0.3,
+	"fx": "line",
+	"react": "fly",
+	"zoom": 1.2,
+	"shake": 2.4,
+	"stop": 0.18,
+	"path": [
+		[
+			0.3,
+			-110,
+			0
+		],
+		[
+			0.44,
+			-90,
+			0
+		],
+		[
+			1.0,
+			-96,
+			0
+		]
+	]
+}
