@@ -59,6 +59,9 @@ func hand(p: Node) -> Vector2:
 func try_start(p: Node) -> bool:
 	if _cd > 0.0:
 		return false
+	var t = p._deathblow_target  # Q is also "spare" while the duel's end is offered
+	if p.can_deathblow and is_instance_valid(t) and t.has_method("is_final_deathblow") and t.is_final_deathblow():
+		return false
 	var from := hand(p)
 	var aim: Vector2 = p.aim_point()
 	if absf(aim.x - p.global_position.x) > 4.0:
@@ -138,7 +141,9 @@ func _resolve(p: Node, from: Vector2, dir: Vector2) -> void:
 	var thing: Node = hit["collider"]
 	while thing and not thing is Combatant and thing != p.get_tree().current_scene:
 		thing = thing.get_parent()
-	if thing is Combatant and thing != p and not thing.is_dead:
+	if hit["collider"] is Node and hit["collider"].is_in_group("no_grapple"):
+		_what = "miss"  # a shut gate: the hook finds nothing to bite
+	elif thing is Combatant and thing != p and not thing.is_dead:
 		_what = "foe"
 		_foe = thing
 	elif absf(_normal.x) > 0.6:
