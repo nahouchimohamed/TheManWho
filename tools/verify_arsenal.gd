@@ -324,6 +324,27 @@ func _initialize() -> void:
 	p.receive_enemy_attack(brute, 5.0, 5.0)
 	_check(p.health == hp, "and nothing more lands for a moment")
 
+	# The spear's own counter and air deathblow.
+	await _reset("spear")
+	var sfoe = await _dummy("shade", 70.0)
+	await _tap("deflect")
+	p.receive_enemy_attack(sfoe, 10.0, 10.0)
+	await _tap("attack")
+	_check(String(p.sprite.animation) == "sp_counter", "a spear strike after a parry is its counter (%s)" % p.sprite.animation)
+	await _reset("spear")
+	var sv = await _dummy("shade", 70.0)
+	sv.max_health = 45.0
+	sv.health = 45.0
+	sv.max_posture = 50.0
+	sv.add_posture(50.0)
+	await _tap("jump")
+	await _frames(10)
+	await _tap("deathblow")
+	_check(String(p.sprite.animation) == "sp_plunge", "a spear deathblow from the air is the impale (%s)" % p.sprite.animation)
+	await _frames(int(0.4 * 60.0))
+	await _shot("finish_spear_air")
+	await _frames(80)
+
 	# A move switched off is not used; a weapon switched off leaves the wheel.
 	await _reset("katana")
 	lib.toggle("moves", "katana_2")
