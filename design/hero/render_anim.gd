@@ -1,0 +1,146 @@
+extends SceneTree
+
+## Renders character moves to raw frame strips; export.py turns them into game sheets.
+## Run: Godot_v4.3-stable_win64_console.exe --path . -s res://design/hero/render_anim.gd -- <profile> [clip ...]
+## Profiles: hero, boss, shade, villager, hero_title (seated title key art, larger render).
+
+const Puppet := preload("res://design/hero/puppet.gd")
+const RAW := "res://design/hero/out/raw/"
+const CELL := Vector2i(720, 480)
+const FOOT := Vector2(260, 440)
+const ZOOM := 0.4
+const DT := 1.0 / 120.0
+
+## clip: [frames, fps, loops]
+const HERO := {"idle": [48, 16.8, true], "walk": [24, 24.0, true], "run": [16, 33.1, true], "jump": [8, 12.0, true],
+	"fall": [8, 12.0, true], "dead": [27, 30.0, false], "hang": [16, 10.0, true], "dash": [4, 24.0, true],
+	"s_idle": [16, 10.0, true], "s_run": [16, 33.1, true], "s_jump": [4, 12.0, true], "s_fall": [4, 12.0, true], "s_dash": [4, 24.0, true],
+	"deathblow": [23, 30.0, false],
+	"f_cross": [46, 48.0, false],
+	"f_pass": [51, 48.0, false],
+	"f_turn": [49, 48.0, false],
+	"f_sever": [70, 48.0, false],
+	"f_reverse": [56, 48.0, false],
+	"f_thrust": [56, 48.0, false],
+	"f_plunge": [44, 48.0, false],
+	"f_sweep": [41, 48.0, false],
+	"f_drive": [46, 48.0, false],
+	"f_flick": [46, 48.0, false],
+	"f_pierce": [46, 48.0, false],
+	"f_snip": [46, 48.0, false],
+	"s_finisher": [44, 48.0, false],
+	"sheathe": [27, 48.0, false],
+	"s_swing1": [17, 48.0, false],
+	"s_swing2": [17, 48.0, false],
+	"s_swing3": [24, 48.0, false],
+	"s_spin": [20, 48.0, false],
+	"s_parry": [14, 48.0, false],
+	"s_hurt": [15, 48.0, false],
+	"s_double_jump": [17, 48.0, false],
+	"double_jump": [17, 48.0, false],
+	"swing": [19, 48.0, false],
+	"swing_b": [19, 48.0, false],
+	"parry": [14, 48.0, false],
+	"hurt": [15, 48.0, false],
+	"climb": [15, 48.0, false],
+	"transform": [59, 48.0, false],
+	"drain": [126, 48.0, false]}
+const ENEMY := {"idle": [48, 16.8, true], "walk": [24, 24.0, true], "telegraph": [15, 30.0, false], "strike": [9, 30.0, false],
+	"broken": [24, 20.0, true], "dead": [27, 30.0, false]}
+## Title key art: one slow breathing loop (6 fps; the title crossfades between frames).
+const HERO_TITLE := {"sit_tree": [24, 6.0, true]}
+const VILLAGER := {"idle": [48, 16.8, true], "hurt": [12, 30.0, false], "dead": [27, 30.0, false]}
+const PROFILES := {
+	"hero": {"clips": HERO, "sides": ["right", "left"], "armed": true, "patch": true},
+	"boss": {"clips": ENEMY, "sides": ["right"], "armed": true},
+	"shade": {"clips": ENEMY, "sides": ["right"], "armed": true},
+	"villager": {"clips": VILLAGER, "sides": ["right"], "armed": false},
+	# Faces left (into the picture) with the eyepatch shown; katana held upright in his fist.
+	"hero_title": {"clips": HERO_TITLE, "sides": ["left"], "armed": true, "patch": true, "patch_always": true,
+		"held_sword": 172.0, "cell": Vector2i(1000, 860), "foot": Vector2(380, 790), "zoom": 1.6},
+}
+
+var vp: SubViewport
+
+
+func _initialize() -> void:
+	var args := Array(OS.get_cmdline_user_args())
+	var profile_name: String = args.pop_front() if not args.is_empty() else "hero"
+	var profile: Dictionary = PROFILES[profile_name]
+	DirAccess.make_dir_recursive_absolute(RAW)
+	vp = SubViewport.new()
+	var cell: Vector2i = profile.get("cell", CELL)
+	var foot: Vector2 = profile.get("foot", FOOT)
+	var zoom: float = profile.get("zoom", ZOOM)
+	vp.size = cell
+	vp.transparent_bg = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(vp)
+	var clips: Dictionary = profile["clips"]
+	var meta := {"cell": [cell.x, cell.y], "foot": [foot.x, foot.y], "sides": profile["sides"], "clips": {}}
+	if profile.has("zoom"):
+		meta["zoom"] = zoom
+	for c in clips:
+		meta["clips"][c] = {"frames": clips[c][0], "fps": clips[c][1], "loop": clips[c][2]}
+	FileAccess.open(RAW + profile_name + "_meta.json", FileAccess.WRITE).store_string(JSON.stringify(meta))
+
+	for zones in [false, true]:
+		vp.msaa_2d = Viewport.MSAA_DISABLED if zones else Viewport.MSAA_8X
+		for side in profile["sides"]:
+			for clip in clips:
+				if not args.is_empty() and clip not in args:
+					continue
+				var rig: Node2D = Puppet.new()
+				rig.armed = profile["armed"]
+				rig.patch = profile.get("patch", false)
+				rig.long_hair = profile_name == "villager"
+				rig.facing_left = side == "left"
+				rig.patch_always = profile.get("patch_always", false)
+				rig.held_sword = profile.get("held_sword", 0.0)
+				rig.load_parts(zones)
+				rig.position = foot
+				rig.scale = Vector2(zoom, zoom)
+				vp.add_child(rig)
+				await process_frame
+				rig.set_process(false)
+				await _render(rig, clip, clips[clip], "%s%s_%s_%s" % ["id_" if zones else "", profile_name, side, clip])
+				rig.free()
+	print("RENDER_DONE")
+	quit(0)
+
+
+func _render(rig: Node2D, clip: String, spec: Array, file: String) -> void:
+	var real := "swing" if clip == "swing_b" else clip
+	var speed := {"walk": Vector2(90, 0), "run": Vector2(250, 0), "jump": Vector2(0, -300), "fall": Vector2(0, 300), "dash": Vector2(600, 0), "double_jump": Vector2(0, -300), "s_run": Vector2(250, 0), "s_jump": Vector2(0, -300), "s_fall": Vector2(0, 300), "s_dash": Vector2(600, 0)}
+	rig.body_velocity = speed.get(clip, Vector2.ZERO)
+	var frames: int = spec[0]
+	var fps: float = spec[1]
+	var loops: bool = spec[2]
+	# Loops are warmed up so the last frame flows into the first; moves start from idle.
+	rig.play(real if loops else ("s_idle" if clip.begins_with("s_") else "idle"), true)
+	var warm := 4.0 * frames / fps if loops else 1.0
+	for i in roundi(warm / DT):
+		rig.advance(DT)
+	if not loops:
+		rig._swing_n = 1 if clip == "swing_b" else 0
+		rig.play(real, true)
+	var cell := vp.size
+	var strip := Image.create(cell.x * frames, cell.y, false, Image.FORMAT_RGBA8)
+	var step := 1.0 / fps
+	for f in frames:
+		# The first frame of a move is its start pose; each later one is one step on.
+		if f > 0 or loops:
+			var n := ceili(step / DT)
+			for i in n:
+				rig.advance(step / n)
+		else:
+			rig.advance(0.0001)
+		rig.queue_redraw()
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var img := vp.get_texture().get_image()
+		img.convert(Image.FORMAT_RGBA8)
+		strip.blit_rect(img, Rect2i(Vector2i.ZERO, cell), Vector2i(f * cell.x, 0))
+	var out := FileAccess.open(RAW + file + ".bin", FileAccess.WRITE)
+	out.store_buffer(strip.get_data())
+	out.close()

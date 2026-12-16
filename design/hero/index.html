@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Character animations</title>
+<style>
+body{margin:0;padding:0 24px 40px;background:#1b2333;color:#e8eef6;font:15px/1.4 system-ui,sans-serif}
+#bar{position:sticky;top:0;background:#111827;margin:0 -24px;padding:10px 24px;z-index:1;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:22px}
+figure{margin:0;text-align:center;background:linear-gradient(#41506a,#2a3448 75%,#1d2433 75%);border-radius:10px;padding:6px;color:#dfe7f2}
+canvas{display:block}
+button{padding:5px 12px;cursor:pointer}button.on{background:#9fd0ee}
+</style>
+<div id="bar">
+  <b>Characters</b>
+  <span><button data-side="right" class="on">Facing right</button> <button data-side="left">Facing left</button></span>
+  <label>Speed <input id="speed" type="range" min="0.1" max="1.5" step="0.1" value="1"></label>
+  <label>Zoom <input id="zoom" type="range" min="1" max="3" step="0.5" value="2"></label>
+</div>
+<p>These are the exact sheets the game uses (assets/characters). Reload after a new export.</p>
+<div id="all"></div>
+<script>
+const NAMES={hero:"Hero",boss:"The Ashen Blade (boss)",shade:"Shade",villager:"Villager",crawler:"Crawler (tutorial)",flyer:"Flyer (tutorial)"};
+for(const n in NAMES)document.write(`<script src="../../assets/characters/${n}/manifest.preview.js?${Date.now()}"><\/script>`);
+</script>
+<script>
+let side="right";const cards=[];const imgs={};
+function img(src){if(!imgs[src]){const i=new Image();i.src=src+"?"+Date.now();imgs[src]=i}return imgs[src]}
+const all=document.getElementById("all");
+for(const [n,label] of Object.entries(NAMES)){
+  const m=(window.MANIFESTS||{})[n];
+  const h=document.createElement("h2");h.textContent=label+(m?"":" (not exported yet)");all.appendChild(h);
+  if(!m)continue;
+  const row=document.createElement("div");row.className="row";all.appendChild(row);
+  for(const [clip,a] of Object.entries(m.anims)){
+    const f=document.createElement("figure"),c=document.createElement("canvas"),cap=document.createElement("figcaption");
+    cap.textContent=clip;f.append(c,cap);row.appendChild(f);cards.push({n,m,clip,a,c,ctx:c.getContext("2d")});
+  }
+}
+let clock=0,last=0;
+function tick(t){clock+=Math.min(0.1,(t-last)/1000)*document.getElementById("speed").value;last=t;
+  const z=+document.getElementById("zoom").value;
+  for(const k of cards){const s=k.m.sides.includes(side)?side:"right",mirror=side!==s;
+    const [w,h]=k.m.frame[s];if(k.c.width!==w*z){k.c.width=w*z;k.c.height=h*z}
+    const hold=k.a.loop?0:Math.round(k.a.fps*0.8),f=Math.min(k.a.frames-1,Math.floor(clock*k.a.fps)%(k.a.frames+hold));
+    const im=img(`../../assets/characters/${k.n}/${s}/${k.clip}.png`);k.ctx.clearRect(0,0,k.c.width,k.c.height);
+    if(!im.complete||!im.naturalWidth)continue;
+    const r=Math.floor(f/k.a.columns),col=f%k.a.columns;k.ctx.save();
+    if(mirror){k.ctx.translate(k.c.width,0);k.ctx.scale(-1,1)}
+    k.ctx.imageSmoothingQuality="high";k.ctx.drawImage(im,col*w,r*h,w,h,0,0,w*z,h*z);k.ctx.restore()}
+  requestAnimationFrame(tick)}
+for(const b of document.querySelectorAll("[data-side]"))b.onclick=()=>{side=b.dataset.side;for(const o of document.querySelectorAll("[data-side]"))o.classList.toggle("on",o===b)};
+requestAnimationFrame(tick);
+</script>
