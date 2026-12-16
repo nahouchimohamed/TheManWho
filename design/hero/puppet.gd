@@ -735,6 +735,11 @@ func _add_moves(c: Dictionary, ready: Dictionary, k: Callable, move: Callable, s
 
 	var block := idle_bow.merged({"sword": 196.0, "grip_x": 14.0, "grip_y": -34.0, "torso": -6.0, "two_hand": 0.0, "ua_b": -60.0, "la_b": -70.0,
 		"hip_y": 8.0, "th_f": -36.0, "sh_f": 44.0}, true)
+	var sky := {"sword": 180.0, "grip_x": 1.0, "grip_y": -36.0, "torso": -14.0, "head": 4.0, "two_hand": 1.0, "nock": 1.0}
+	c["bw_ult"] = move.call(1.0, [[0.0, idle_bow], [0.12, idle_bow.merged(wide, true).merged(sky, true).merged({"draw": 0.4}, true), "out"],
+		[0.28, idle_bow.merged(wide, true).merged(sky, true).merged({"draw": 1.15}, true), "out"],
+		[0.31, idle_bow.merged(wide, true).merged(sky, true).merged({"draw": 0.0, "nock": 0.0, "two_hand": 0.0, "ua_b": 150.0, "la_b": -20.0, "torso": -20.0}, true), "snap"],
+		[0.7, idle_bow.merged(wide, true).merged({"sword": 200.0, "grip_x": 3.0, "grip_y": -34.0, "torso": -10.0, "ua_b": 120.0, "la_b": -30.0}, true)], [1.0, idle_bow, "smooth"]])
 	c["bw_parry"] = move.call(0.28, [[0.0, idle_bow], [0.05, block, "snap"], [0.21, block], [0.28, idle_bow]])
 	c["bw_counter"] = move.call(0.5, [[0.0, block], [0.08, idle_bow.merged(wide, true).merged({"sword": 340.0, "grip_x": 22.0, "grip_y": -8.0, "torso": 22.0, "ua_b": 70.0, "la_b": -30.0}, true), "snap"],
 		[0.18, idle_bow.merged(wide, true).merged(level, true).merged({"draw": 0.9, "torso": 2.0}, true), "out"],
@@ -830,6 +835,16 @@ func _add_spear(c: Dictionary, ready: Dictionary, move: Callable, s: Dictionary)
 		[0.16, sp.call(24.0, 300.0, 22.0, -14.0, lunge), "snap"], [0.28, sp.call(34.0, 268.0, 32.0, -17.0, lunge), "snap"], [0.38, sp.call(32.0, 268.0, 31.0, -17.0, lunge)], [0.5, rest]])
 	c["sp_finisher"] = move.call(1.14, [[0.0, rest], [0.26, sp.call(6.0, 268.0, -4.0, -16.0, s["low"]), "out"], [0.42, sp.call(36.0, 268.0, 33.0, -18.0, lunge), "snap"],
 		[0.6, sp.call(32.0, 262.0, 30.0, -20.0, lunge)], [0.76, sp.call(-12.0, 200.0, 12.0, -40.0, s["tall"]), "snap"], [0.98, sp.call(-12.0, 198.0, 11.0, -41.0, s["tall"])], [1.14, rest]])
+	var spin_keys := [[0.0, rest]]
+	var t := 0.08
+	for i in 8:  # the spear whirls around him twice, the body turning with it
+		spin_keys.append([t, sp.call(-10.0 + 16.0 * (i % 2), 90.0 + 90.0 * i, 6.0, -22.0, s["wide"]), "linear"])
+		t += 0.075
+	spin_keys.append([0.78, sp.call(-24.0, 150.0, -4.0, -40.0, s["tall"]), "out"])
+	spin_keys.append([0.86, sp.call(40.0, 340.0, 24.0, -6.0, s["low"]), "snap"])
+	spin_keys.append([1.0, sp.call(40.0, 342.0, 23.0, -5.0, s["low"])])
+	spin_keys.append([1.15, rest, "smooth"])
+	c["sp_ult"] = move.call(1.15, spin_keys)
 	c["sp_plunge"] = move.call(0.9, [[0.0, rest.merged(tuck, true)], [0.2, sp.call(-6.0, 330.0, 6.0, -36.0, tuck), "out"], [0.34, sp.call(30.0, 360.0, 10.0, 0.0, s["low"]), "snap"],
 		[0.66, sp.call(32.0, 360.0, 10.0, 1.0, s["low"])], [0.9, rest, "out"]])
 
@@ -864,6 +879,11 @@ func _add_daggers(c: Dictionary, ready: Dictionary, move: Callable, s: Dictionar
 		[0.16, dg.call(24.0, 250.0, 14.0, -24.0, -102.0, -10.0, lunge), "snap"], [0.26, dg.call(34.0, 272.0, 28.0, -17.0, -90.0, -6.0, lunge), "snap"],
 		[0.34, dg.call(32.0, 272.0, 27.0, -17.0, -90.0, -6.0, lunge)], [0.46, rest]])
 	c["dg_heavy_hold"] = {"loop": true, "procedural": true}
+	var dart: Dictionary = dg.call(40.0, 274.0, 26.0, -16.0, -84.0, -10.0, lunge)
+	c["dg_ult"] = move.call(1.3, [[0.0, rest], [0.14, dg.call(-10.0, 196.0, 8.0, -36.0, -150.0, -20.0, s["tall"]), "out"], [0.22, dart, "snap"],
+		[0.34, dg.call(30.0, 330.0, 20.0, -10.0, 60.0, -40.0, lunge), "snap"], [0.46, dart, "snap"], [0.58, dg.call(30.0, 196.0, 10.0, -30.0, -110.0, -6.0, lunge), "snap"],
+		[0.7, dart, "snap"], [0.82, dg.call(30.0, 330.0, 20.0, -10.0, 60.0, -40.0, lunge), "snap"], [0.98, dart, "snap"],
+		[1.12, dg.call(4.0, 300.0, 4.0, -14.0, 70.0, -40.0, s["tall"]), "out"], [1.3, rest]])
 	# The flurry: cut after cut, the hands taking turns, while he blinks forward.
 	var keys := [[0.0, rest.merged(HEAVY_HOLD["dg_"], true)]]
 	var t := 0.04
@@ -1323,7 +1343,7 @@ const TRAILS := {&"swing": Vector3(0.09, 0.21, 1), &"swing_b": Vector3(0.08, 0.1
 	&"k_counter": Vector3(0.08, 0.24, 0), &"k_air": Vector3(0.08, 0.22, 1), &"k_heavy": Vector3(0.04, 0.22, 1), &"f_air": Vector3(0.2, 0.36, 1), &"f_counter": Vector3(0.12, 0.46, 0),
 	&"sp_2": Vector3(0.1, 0.26, 1), &"sp_up": Vector3(0.08, 0.16, 0), &"sp_finisher": Vector3(0.6, 0.78, 0), &"sp_air": Vector3(0.08, 0.28, 1),
 	&"sp_counter": Vector3(0.08, 0.18, 1), &"sp_plunge": Vector3(0.2, 0.36, 1),
-	&"bw_counter": Vector3(0.06, 0.12, 1),
+	&"bw_counter": Vector3(0.06, 0.12, 1), &"sp_ult": Vector3(0.08, 0.95, 1), &"dg_ult": Vector3(0.2, 1.0, 0),
 	&"dg_1": Vector3(0.04, 0.14, 1), &"dg_3": Vector3(0.1, 0.2, 1), &"dg_up": Vector3(0.06, 0.16, -1), &"dg_down": Vector3(0.06, 0.13, 1),
 	&"dg_air": Vector3(0.04, 0.3, 0), &"dg_rush": Vector3(0.0, 0.1, 0), &"dg_counter": Vector3(0.06, 0.28, 0), &"dg_heavy": Vector3(0.02, 0.5, 0),
 	&"dg_finisher": Vector3(0.2, 0.6, 0), &"dg_finisher_air": Vector3(0.1, 0.5, 0),

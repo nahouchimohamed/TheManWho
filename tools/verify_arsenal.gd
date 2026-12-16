@@ -392,6 +392,26 @@ func _initialize() -> void:
 	await _shot("finish_spear_air")
 	await _frames(80)
 
+	# Ultimates: a full bar on R, one per weapon.
+	for row in [["spear", "sp_ult", 70.0], ["bow", "bw_ult", 200.0], ["daggers", "dg_ult", 160.0]]:
+		await _reset(row[0])
+		var uf = await _dummy("shade", row[2])
+		uf.global_position.x = p.global_position.x + row[2]
+		p.aim_at = uf.global_position
+		p.power = p.POWER_MAX
+		await _tap("scythe")
+		_check(String(p.sprite.animation) == row[1], "%s ultimate plays its own move (%s)" % [row[0], p.sprite.animation])
+		await create_timer(0.6).timeout
+		await _shot("ult_" + row[0])
+		await create_timer(1.0).timeout
+		_check(999.0 - uf.health >= 30.0, "and it lands (%.0f damage)" % (999.0 - uf.health))
+	await _reset("katana")
+	p.power = p.POWER_MAX
+	await _tap("scythe")
+	_check(p.scythe_left > 0.0, "the katana's ultimate is still the scythe")
+	await create_timer(1.5).timeout
+	p.scythe_left = 0.0
+
 	# A move switched off is not used; a weapon switched off leaves the wheel.
 	await _reset("katana")
 	lib.toggle("moves", "katana_2")
