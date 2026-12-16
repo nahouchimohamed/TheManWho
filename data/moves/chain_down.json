@@ -1,0 +1,21 @@
+{
+	"enabled": true,
+	"clip": "ch_down",
+	"length": 0.4,
+	"active": [0.09, 0.26],
+	"cancel": 0.28,
+	"damage": 12,
+	"posture": 18,
+	"box": [70, 80],
+	"offset": [20, 8],
+	"knock": [40, 160],
+	"recoil": 0,
+	"stop": 0.055,
+	"shake": 0.8,
+	"lunge": [0, 0.0, 0.0],
+	"fx": "spark",
+	"color": "#e0f0ff",
+	"sound": "swing",
+	"pitch": 1.0,
+	"pogo": 400
+}

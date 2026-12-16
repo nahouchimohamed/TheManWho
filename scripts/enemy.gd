@@ -32,6 +32,9 @@ var _player: Combatant = null
 var _strike_resolved: bool = false
 var _combo_index: int = 0
 var _aggro: bool = false
+var _shoved := 0.0         # > 0: a hit is pushing him
+var _shove := 0.0
+var _squash: Tween
 
 ## Art for this enemy, from the active art set (see CharacterView). Gameplay only
 ## calls play(), cue() and flip_h on it.
@@ -135,6 +138,10 @@ func _physics_process(delta: float) -> void:
 		Phase.DEAD:
 			velocity.x = 0.0
 
+	if _shoved > 0.0:  # a hit shoves him, whatever he was doing
+		_shoved -= delta
+		velocity.x = _shove
+		_shove = move_toward(_shove, 0.0, 1400.0 * delta)
 	move_and_slide()
 	_update_facing_visual()
 
@@ -257,6 +264,29 @@ func _try_resolve_strike() -> void:
 		var result: Dictionary = _player.receive_enemy_attack(self, dmg, post)
 		if not result.get("dodged", false):
 			attack_resolved.emit(bool(result.get("deflected", false)))
+
+
+## Cuts shove him and his body gives; a committed swing is not interrupted, so
+## parrying still matters.
+func on_hit(push: Vector2, strength: float = 1.0) -> void:
+	if is_dead:
+		return
+	_shove = push.x * (0.45 if is_boss else 1.0)
+	_shoved = 0.14
+	if push.y < 0.0 and not is_boss:
+		velocity.y = push.y
+	if sprite == null:
+		return
+	if _squash and _squash.is_valid():
+		_squash.kill()
+	var lean := signf(push.x) * 0.13 * minf(strength, 1.6) * (0.5 if is_boss else 1.0)
+	sprite.rotation = lean
+	sprite.scale = Vector2(1.0 + 0.07 * strength, 1.0 - 0.08 * strength)
+	_squash = sprite.create_tween().set_parallel(true)
+	_squash.tween_property(sprite, "rotation", 0.0, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_squash.tween_property(sprite, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if phase == Phase.IDLE or phase == Phase.RECOVER:
+		_phase_timer = maxf(_phase_timer, 0.3)
 
 
 func _update_facing_visual() -> void:

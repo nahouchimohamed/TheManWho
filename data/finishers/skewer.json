@@ -1,0 +1,16 @@
+{
+	"enabled": true,
+	"name": "Skewer",
+	"kinds": ["shade", "boss", "crawler", "flyer"],
+	"weapon": "spear",
+	"order": 30,
+	"clip": "sp_finisher",
+	"time": 1.0,
+	"hit": 0.42,
+	"fx": "line",
+	"react": "fly",
+	"zoom": 1.2,
+	"shake": 2.4,
+	"stop": 0.18,
+	"path": [[0.26, -124, 0], [0.42, -92, 0], [1.0, -100, 0]]
+}

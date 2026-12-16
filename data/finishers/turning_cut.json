@@ -1,0 +1,16 @@
+{
+	"enabled": true,
+	"name": "Turning cut",
+	"kinds": ["shade"],
+	"weapon": "katana",
+	"order": 1,
+	"clip": "f_turn",
+	"time": 0.99,
+	"hit": 0.37,
+	"fx": "horizontal",
+	"react": "fly",
+	"zoom": 1.16,
+	"shake": 1.8,
+	"stop": 0.14,
+	"path": [[0.2, -58, 0], [0.45, -36, 0], [0.99, -36, 0]]
+}

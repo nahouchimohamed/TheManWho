@@ -1,0 +1,16 @@
+{
+	"enabled": true,
+	"name": "Reaping sweep",
+	"kinds": ["crawler"],
+	"weapon": "katana",
+	"order": 7,
+	"clip": "f_sweep",
+	"time": 0.84,
+	"hit": 0.3,
+	"fx": "horizontal",
+	"react": "fly",
+	"zoom": 1.12,
+	"shake": 1.4,
+	"stop": 0.08,
+	"path": [[0.18, -50, 0], [0.84, -26, 0]]
+}

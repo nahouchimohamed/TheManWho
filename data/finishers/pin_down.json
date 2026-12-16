@@ -1,0 +1,16 @@
+{
+	"enabled": true,
+	"name": "Pin down",
+	"kinds": ["crawler"],
+	"weapon": "katana",
+	"order": 6,
+	"clip": "f_plunge",
+	"time": 0.89,
+	"hit": 0.38,
+	"fx": "vertical",
+	"react": "slam",
+	"zoom": 1.16,
+	"shake": 2.0,
+	"stop": 0.1,
+	"path": [[0.18, -36, -46], [0.38, -22, 0], [0.89, -22, 0]]
+}

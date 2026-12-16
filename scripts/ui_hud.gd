@@ -44,9 +44,13 @@ func setup(player: Combatant, enemy: Combatant) -> void:
 		_add_power_bar()
 		_player.power_changed.connect(_on_player_power)
 		_on_player_power(_player.get("power"))
+	if _player.has_signal("weapon_changed"):
+		_add_weapon_label()
+		_player.weapon_changed.connect(func (_id): _show_weapon())
+		_player.arrows_changed.connect(func (_left, _most): _show_weapon())
 	if enemy != null:
 		set_enemy_target(enemy, "ASHEN BLADE")
-	hint.text = "A/D move · Space jump (twice) · Shift dash · LMB strike · RMB parry · E deathblow · R scythe · F drain"
+	hint.text = "A/D move · Space jump · Shift dash · LMB strike (W/S aim) · RMB parry · Tab weapons · E deathblow · R scythe · F drain · C heal"
 	if ui_theme == null:
 		banner.add_theme_font_size_override("font_size", 22)
 	banner.modulate = Color(1.0, 0.95, 0.88, 0.92)
@@ -76,14 +80,37 @@ func _add_power_bar() -> void:
 		_power_text.position = _power.position + Vector2(0, 11)
 
 
+var _weapon_text: Label
+
+
+func _add_weapon_label() -> void:
+	_weapon_text = Label.new()
+	_weapon_text.add_theme_font_size_override("font_size", 13)
+	var box := player_posture.get_parent()
+	box.add_child(_weapon_text)
+	if not box is Container:
+		_weapon_text.position = player_posture.position + Vector2(0, player_posture.size.y + 32)
+	_show_weapon()
+
+
+func _show_weapon() -> void:
+	var w: Dictionary = MoveLib.weapon(_player.get("weapon"))
+	var text := "Tab: %s" % str(w.get("name", ""))
+	if w.has("ranged"):
+		var n: int = _player.get("arrows")
+		text += "  ·  arrows " + ("|".repeat(n) if n > 0 else "none")
+	_weapon_text.text = text
+	_weapon_text.modulate = Color(str(w.get("color", "#ffffff")))
+
+
 func _on_player_power(value: float) -> void:
 	_power.value = value
 	if float(_player.get("scythe_left")) > 0.0:
 		_power_text.text = "SCYTHE"
 	elif value >= 100.0:
-		_power_text.text = "R scythe  ·  F drain"
+		_power_text.text = "R scythe  ·  F drain  ·  C heal"
 	elif value >= 50.0:
-		_power_text.text = "F drain"
+		_power_text.text = "F drain  ·  hold C heal"
 	else:
 		_power_text.text = ""
 	_power.modulate = Color(1.5, 1.5, 1.6) if value >= 100.0 else Color.WHITE

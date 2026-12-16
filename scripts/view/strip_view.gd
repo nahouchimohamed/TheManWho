@@ -85,6 +85,10 @@ func is_playing() -> bool:
 	return _playing
 
 
+func has_anim(anim: String) -> bool:
+	return _m.get("anims", {}).has(String(_m.get("aliases", {}).get(anim, anim)))
+
+
 func set_zone_color(zone: String, color: Color) -> void:
 	_colors[zone] = color
 	_apply_colors()

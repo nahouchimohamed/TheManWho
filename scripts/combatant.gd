@@ -62,6 +62,12 @@ func _update_posture_decay(delta: float) -> void:
 		posture_changed.emit(posture, max_posture)
 
 
+## The body's answer to a normal hit: thrown along `push` (pixels per second).
+## `strength` 1.0 is an ordinary cut. Subclasses override.
+func on_hit(_push: Vector2, _strength: float = 1.0) -> void:
+	pass
+
+
 func face_toward(x: float) -> void:
 	var dir := signi(int(x - global_position.x))
 	if dir != 0:

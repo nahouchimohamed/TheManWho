@@ -1,0 +1,11 @@
+{
+	"enabled": true,
+	"name": "Scythe",
+	"order": 9,
+	"color": "#7aa2ff",
+	"prefix": "s_",
+	"combo": ["scythe_1", "scythe_2", "scythe_3"],
+	"air": "scythe_spin",
+	"hidden": true,
+	"finisher_clip": "s_finisher"
+}

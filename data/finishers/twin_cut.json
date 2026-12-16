@@ -1,0 +1,16 @@
+{
+	"enabled": true,
+	"name": "Twin cut",
+	"kinds": ["shade"],
+	"weapon": "katana",
+	"order": 0,
+	"clip": "f_cross",
+	"time": 0.94,
+	"hit": 0.36,
+	"fx": "cross",
+	"react": "fall",
+	"zoom": 1.18,
+	"shake": 1.6,
+	"stop": 0.12,
+	"path": [[0.16, -48, 0], [0.94, -40, 0]]
+}

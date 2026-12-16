@@ -10,7 +10,6 @@ const LAYOUT_PATH := "res://data/levels/ridge.json"
 const ENEMY_SCENE := preload("res://scenes/enemy.tscn")
 const BASE_ZOOM := Vector2(1.1, 1.1)
 const CAM_OFFSET := Vector2(0, -120)
-const LOOK_AHEAD := 90.0
 const HAZARD_DAMAGE := 15.0
 const SIGN_RANGE := 46.0
 const SHRINE_RANGE := 48.0
@@ -29,9 +28,7 @@ var _signs_read := {}
 var _safe_pos := Vector2.ZERO
 var _respawning := false
 var _finishing := false
-var _camera_shake := 0.0
-var _hitstop_left := 0.0
-var _look := 0.0
+var feel: CameraFeel
 var _taught_parry := false
 var _warden: Combatant = null
 var _warden_met := false
@@ -47,7 +44,7 @@ var _kill_y := 900.0
 
 
 func _ready() -> void:
-	Engine.time_scale = 1.0
+	TimeCtl.reset()
 	fade.modulate.a = 1.0
 	layout = _load_layout()
 	_kill_y = float(layout.get("kill_y", 900.0))
@@ -119,6 +116,7 @@ func _build_collision() -> void:
 		_gates[str(g["id"])] = _add_block(_rect(g["rect"]), "Gate_" + str(g["id"]))
 	for h in layout.get("hazards", []):
 		_hazards.append(_rect(h["rect"]))
+	player.hazards = _hazards
 
 
 func _checkpoint_pos(id: String) -> Vector2:
@@ -168,22 +166,19 @@ func _spawn_enemies() -> void:
 
 func _setup_camera() -> void:
 	var b: Array = layout.get("bounds", [-400, -700, 7400, 1000])
-	camera.position_smoothing_enabled = false
-	camera.zoom = BASE_ZOOM
 	camera.limit_left = int(b[0])
 	camera.limit_top = int(b[1])
 	camera.limit_right = int(b[2])
 	camera.limit_bottom = int(b[3]) - 120
-	camera.global_position = player.global_position + CAM_OFFSET
+	feel = CameraFeel.new()
+	add_child(feel)
+	feel.setup(camera, player, CAM_OFFSET, BASE_ZOOM)
+	player.hit_landed.connect(_on_hit_landed)
 
 
 # --- Per frame -------------------------------------------------------------------
 
-func _process(delta: float) -> void:
-	if _hitstop_left > 0.0:
-		_hitstop_left -= delta
-		Engine.time_scale = 1.0 if _hitstop_left <= 0.0 else 0.45
-	_update_camera(delta)
+func _process(_delta: float) -> void:
 	if _finishing or not is_instance_valid(player) or player.is_dead:
 		return
 	_update_hints()
@@ -216,22 +211,6 @@ func _near_hazard(x: float, margin: float) -> bool:
 		if x > h.position.x - margin and x < h.end.x + margin:
 			return true
 	return false
-
-
-func _update_camera(delta: float) -> void:
-	if not is_instance_valid(player):
-		return
-	var dir := float(player.facing)
-	_look = move_toward(_look, dir * LOOK_AHEAD, 160.0 * delta)
-	var target: Vector2 = player.global_position + CAM_OFFSET + Vector2(_look, 0)
-	var k := 1.0 - exp(-delta * 6.0)
-	var ky := 1.0 - exp(-delta * (9.0 if player.velocity.y > 300.0 else 4.0))
-	camera.global_position = Vector2(lerpf(camera.global_position.x, target.x, k), lerpf(camera.global_position.y, target.y, ky))
-	if _camera_shake > 0.0:
-		_camera_shake = maxf(0.0, _camera_shake - delta * 16.0)
-		camera.offset = Vector2(sin(Time.get_ticks_msec() * 0.035), cos(Time.get_ticks_msec() * 0.041) * 0.5) * _camera_shake * 2.5
-	else:
-		camera.offset = Vector2.ZERO
 
 
 func _update_hints() -> void:
@@ -326,7 +305,7 @@ func _hazard_hit() -> void:
 	tw.tween_callback(func ():
 		player.global_position = _safe_pos
 		player.velocity = Vector2.ZERO
-		camera.global_position = _safe_pos + CAM_OFFSET
+		feel.snap()
 	)
 	tw.tween_interval(0.18)
 	tw.tween_callback(func (): player.set_physics_process(true))
@@ -335,7 +314,7 @@ func _hazard_hit() -> void:
 
 
 func _on_player_died() -> void:
-	Engine.time_scale = 1.0
+	TimeCtl.reset()
 	hud.show_banner("Fallen...", 1.5)
 	await get_tree().create_timer(1.7).timeout
 	var tw := create_tween()
@@ -379,11 +358,9 @@ func _open_gate(id: String) -> void:
 
 
 func _on_perfect_deflect() -> void:
-	_hitstop(0.045)
+	_hitstop(0.09)
 	_shake(1.1)
-	var tw := create_tween()
-	tw.tween_property(camera, "zoom", BASE_ZOOM * 1.06, 0.05)
-	tw.tween_property(camera, "zoom", BASE_ZOOM, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	feel.punch(1.06, 0.05, 0.18)
 	if not _taught_parry:
 		_taught_parry = true
 		hud.set_hint("Parried! Each parry fills its gold posture bar. When it breaks — E")
@@ -395,11 +372,14 @@ func _on_deathblow_hit() -> void:
 
 
 func _on_deathblow() -> void:
-	_hitstop(0.08)
+	_hitstop(0.06)
 	_shake(float(player.get("finisher").get("shake", 1.6)) * 0.5)
-	var punch := create_tween()
-	punch.tween_property(camera, "zoom", BASE_ZOOM * float(player.get("finisher").get("zoom", 1.16)), 0.08)
-	punch.tween_property(camera, "zoom", BASE_ZOOM, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	feel.punch(float(player.get("finisher").get("zoom", 1.16)), 0.08, 0.3)
+
+
+func _on_hit_landed(_at: Vector2, dir: Vector2, stop: float, shake: float) -> void:
+	_hitstop(stop)
+	_shake(shake, dir)
 
 
 func _on_deathblow_ready(ready: bool) -> void:
@@ -421,12 +401,12 @@ func _on_enemy_attack_resolved(deflected: bool) -> void:
 
 
 func _hitstop(duration: float) -> void:
-	_hitstop_left = maxf(_hitstop_left, duration)
+	feel.hitstop(duration)
 
 
-func _shake(amount: float) -> void:
-	_camera_shake = maxf(_camera_shake, amount)
+func _shake(amount: float, dir := Vector2.ZERO) -> void:
+	feel.shake(amount, dir)
 
 
 func _exit_tree() -> void:
-	Engine.time_scale = 1.0
+	TimeCtl.reset()

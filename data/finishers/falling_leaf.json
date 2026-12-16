@@ -1,0 +1,16 @@
+{
+	"enabled": true,
+	"name": "Falling leaf",
+	"kinds": ["flyer"],
+	"weapon": "katana",
+	"order": 11,
+	"clip": "f_snip",
+	"time": 0.94,
+	"hit": 0.34,
+	"fx": "cross",
+	"react": "fall",
+	"zoom": 1.14,
+	"shake": 1.5,
+	"stop": 0.12,
+	"path": [[0.22, -54, 0], [0.35, -42, 0], [0.94, -42, 0]]
+}

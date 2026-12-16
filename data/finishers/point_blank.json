@@ -1,0 +1,16 @@
+{
+	"enabled": true,
+	"name": "Point blank",
+	"kinds": ["shade", "boss", "crawler", "flyer"],
+	"weapon": "bow",
+	"order": 31,
+	"clip": "bw_finisher",
+	"time": 1.0,
+	"hit": 0.54,
+	"fx": "burst",
+	"react": "fly",
+	"zoom": 1.22,
+	"shake": 2.2,
+	"stop": 0.18,
+	"path": [[0.3, -100, 0], [1.0, -110, 0]]
+}

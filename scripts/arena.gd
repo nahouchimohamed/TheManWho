@@ -23,8 +23,7 @@ const BASE_ZOOM := Vector2(1.1, 1.1)
 const CAM_OFFSET := Vector2(70, -150)
 
 var beat: Beat = Beat.INTRO
-var _camera_shake: float = 0.0
-var _hitstop_left: float = 0.0
+var feel: CameraFeel
 var _taught_parry: bool = false
 var _path_enemies: Array = []
 var _captor: Combatant = null
@@ -47,7 +46,7 @@ var level_art: LevelArt
 
 
 func _ready() -> void:
-	Engine.time_scale = 1.0
+	TimeCtl.reset()
 	fade.modulate.a = 1.0
 	threat.visible = false
 	var legacy := get_node_or_null("Enemy")
@@ -68,6 +67,10 @@ func _ready() -> void:
 	# Room above for sky and kanji; less dead ground below the path.
 	camera.limit_top = -900
 	camera.limit_bottom = 640
+	feel = CameraFeel.new()
+	add_child(feel)
+	feel.setup(camera, player, CAM_OFFSET, BASE_ZOOM)
+	player.hit_landed.connect(_on_hit_landed)
 
 	player.perfect_deflect.connect(_on_perfect_deflect)
 	player.requested_deathblow.connect(_on_deathblow)
@@ -126,24 +129,9 @@ func _spawn_level_enemies() -> void:
 
 
 func _process(delta: float) -> void:
-	if _hitstop_left > 0.0:
-		_hitstop_left -= delta
-		if _hitstop_left <= 0.0:
-			Engine.time_scale = 1.0
-			_hitstop_left = 0.0
-		else:
-			Engine.time_scale = 0.45
-
+	feel.follow = beat != Beat.ENDING
 	if is_instance_valid(player) and not player.is_dead and beat != Beat.ENDING:
-		var target := player.global_position + CAM_OFFSET
-		camera.global_position = camera.global_position.lerp(target, 0.08)
 		_update_hud_target()
-
-	if _camera_shake > 0.0:
-		_camera_shake = maxf(0.0, _camera_shake - delta * 16.0)
-		camera.offset = Vector2(sin(Time.get_ticks_msec() * 0.035) * _camera_shake * 0.25, 0.0)
-	else:
-		camera.offset = Vector2.ZERO
 
 	match beat:
 		Beat.PATH:
@@ -302,7 +290,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_boss_defeated() -> void:
 	if beat != Beat.BOSS and beat != Beat.PATH:
 		return
-	Engine.time_scale = 1.0
+	TimeCtl.reset()
 	GameState.duel_won = true
 	GameState.record_choice("boss_executed", true)
 	hud.hide_enemy()
@@ -350,7 +338,7 @@ func _finish_run(delay: float) -> void:
 	hud.set_hint("")
 	player.set_physics_process(false)
 	await get_tree().create_timer(delay).timeout
-	Engine.time_scale = 1.0
+	TimeCtl.reset()
 	var tw := create_tween()
 	tw.tween_property(fade, "modulate:a", 1.0, 1.4)
 	tw.tween_callback(func (): GameState.finish_run())
@@ -359,14 +347,19 @@ func _finish_run(delay: float) -> void:
 # --- Feedback ------------------------------------------------------------------
 
 func _on_perfect_deflect() -> void:
-	_hitstop(0.045)
+	_hitstop(0.09)
 	_shake(1.15)
-	_parry_zoom_punch()
+	feel.punch(1.06, 0.05, 0.18)
 	if beat == Beat.BOSS:
 		GameState.record_choice("boss_parries", int(GameState.get_flag("boss_parries", 0)) + 1)
 	if not _taught_parry:
 		_taught_parry = true
 		hud.set_hint("Good — fill their gold posture bar, then press E")
+
+
+func _on_hit_landed(_at: Vector2, dir: Vector2, stop: float, shake: float) -> void:
+	_hitstop(stop)
+	_shake(shake, dir)
 
 
 func _on_deathblow_hit() -> void:
@@ -375,22 +368,11 @@ func _on_deathblow_hit() -> void:
 
 
 func _on_deathblow() -> void:
-	_hitstop(0.08)
+	_hitstop(0.06)
 	_shake(float(player.get("finisher").get("shake", 1.6)) * 0.5)
-	var punch := create_tween()
-	punch.tween_property(camera, "zoom", BASE_ZOOM * float(player.get("finisher").get("zoom", 1.16)), 0.08)
-	punch.tween_property(camera, "zoom", BASE_ZOOM, 0.28)\
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	feel.punch(float(player.get("finisher").get("zoom", 1.16)), 0.08, 0.3)
 	if beat != Beat.AMBUSH:
 		hud.set_hint("")
-
-
-func _parry_zoom_punch() -> void:
-	var base := BASE_ZOOM
-	var tw := create_tween()
-	tw.tween_property(camera, "zoom", base * 1.06, 0.05)
-	tw.tween_property(camera, "zoom", base, 0.18)\
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 func _on_deathblow_ready(ready: bool) -> void:
@@ -414,19 +396,19 @@ func _on_enemy_attack_resolved(deflected: bool) -> void:
 
 
 func _hitstop(duration: float) -> void:
-	_hitstop_left = maxf(_hitstop_left, duration)
+	feel.hitstop(duration)
 
 
-func _shake(amount: float) -> void:
-	_camera_shake = maxf(_camera_shake, amount)
+func _shake(amount: float, dir := Vector2.ZERO) -> void:
+	feel.shake(amount, dir)
 
 
 func _on_player_died() -> void:
-	Engine.time_scale = 1.0
+	TimeCtl.reset()
 	hud.show_banner("Fallen...", 1.5)
 	await get_tree().create_timer(1.8).timeout
 	GameState.go_to_title()
 
 
 func _exit_tree() -> void:
-	Engine.time_scale = 1.0
+	TimeCtl.reset()

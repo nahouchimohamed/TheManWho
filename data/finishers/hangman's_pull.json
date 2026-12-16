@@ -1,0 +1,16 @@
+{
+	"enabled": true,
+	"name": "Hangman's pull",
+	"kinds": ["shade", "boss", "crawler", "flyer"],
+	"weapon": "chain",
+	"order": 32,
+	"clip": "ch_finisher",
+	"time": 1.06,
+	"hit": 0.56,
+	"fx": "horizontal",
+	"react": "fall",
+	"zoom": 1.2,
+	"shake": 2.4,
+	"stop": 0.18,
+	"path": [[0.3, -112, 0], [0.56, -46, 0], [1.06, -46, 0]]
+}

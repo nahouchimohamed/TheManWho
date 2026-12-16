@@ -178,6 +178,16 @@ func take_damage(amount: float, posture_amount: float = 0.0) -> void:
 		_play("hurt", true)
 
 
+func on_hit(push: Vector2, strength: float = 1.0) -> void:
+	if is_dead:
+		return
+	_hurt_left = HURT_TIME
+	velocity = Vector2(push.x, push.y if push.y != 0.0 else -90.0 * strength)
+	if sprite:
+		sprite.scale = Vector2(1.0 + 0.16 * strength, 1.0 - 0.18 * strength)
+		sprite.create_tween().tween_property(sprite, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
 func _knockback(dir: float, strength: float) -> void:
 	_hurt_left = HURT_TIME
 	velocity = Vector2(dir * KNOCKBACK * strength, -90.0 * strength if _uses_gravity() else -40.0 * strength)
