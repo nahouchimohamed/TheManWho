@@ -6,12 +6,12 @@ extends "res://scripts/ridge.gd"
 ##
 ##   1 shade   2 crawler   3 flyer   4 boss      (appear in front of you)
 ##   B  break the nearest dummy's posture (then E)     T  fight back on/off
-##   R  scythe on / off      X  clear      Esc  menu
+##   G  scythe on / off      X  clear      Esc  menu
 ##   V slow  P freeze  O step  H hitboxes  M moves on/off   (scripts/sandbox_tools.gd)
 
 const SANDBOX_PATH := "res://data/levels/sandbox.json"
 const KEYS := {KEY_1: "shade", KEY_2: "crawler", KEY_3: "flyer", KEY_4: "boss"}
-const HELP := "1-4 dummies · B break · T fight back · X clear · V slow · P freeze · O step · H hitboxes · M moves · hold LMB heavy · Tab weapons · Q chain · R ultimate · Esc menu"
+const HELP := "1-4 dummies · B break · T fight back · X clear · V slow · P freeze · O step · H hitboxes · M moves · hold LMB heavy · Tab weapons · Q chain · R ultimate · G scythe · Z snap · Esc menu"
 const RESPAWN_AFTER := 2.0
 const Tools := preload("res://scripts/sandbox_tools.gd")
 

@@ -108,7 +108,7 @@ func _behave(delta: float) -> void:
 			if _t >= GLIDE_TIME:
 				mode = Mode.STALK
 				_cooldown = COOLDOWN
-	move_and_slide()
+	_slide()
 
 
 func _start_glide() -> void:

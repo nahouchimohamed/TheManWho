@@ -393,24 +393,52 @@ func _initialize() -> void:
 	await _frames(80)
 
 	# Ultimates: a full bar on R, one per weapon.
-	for row in [["spear", "sp_ult", 70.0], ["bow", "bw_ult", 200.0], ["daggers", "dg_ult", 160.0]]:
+	for row in [["katana", "k_ult", 160.0], ["spear", "sp_ult", 70.0], ["bow", "bw_ult", 200.0], ["daggers", "dg_ult", 160.0]]:
 		await _reset(row[0])
 		var uf = await _dummy("shade", row[2])
 		uf.global_position.x = p.global_position.x + row[2]
 		p.aim_at = uf.global_position
 		p.power = p.POWER_MAX
-		await _tap("scythe")
+		await _tap("ultimate")
 		_check(String(p.sprite.animation) == row[1], "%s ultimate plays its own move (%s)" % [row[0], p.sprite.animation])
 		await create_timer(0.6).timeout
 		await _shot("ult_" + row[0])
 		await create_timer(1.0).timeout
 		_check(999.0 - uf.health >= 30.0, "and it lands (%.0f damage)" % (999.0 - uf.health))
-	await _reset("katana")
+	# The shadow scythe comes from any weapon, the hand first.
+	await _reset("spear")
 	p.power = p.POWER_MAX
 	await _tap("scythe")
-	_check(p.scythe_left > 0.0, "the katana's ultimate is still the scythe")
-	await create_timer(1.5).timeout
+	_check(p.scythe_left > 0.0 and String(p.sprite.animation) == "transform", "G summons the scythe with the spear in hand (%s)" % p.sprite.animation)
+	await create_timer(0.3).timeout
+	await _shot("scythe_summon")
+	await create_timer(1.2).timeout
 	p.scythe_left = 0.0
+	await _frames(4)
+	# Powers in the air hold him up until they are done.
+	await _reset("katana")
+	await _dummy("shade", 120.0)
+	await _tap("jump")
+	await _frames(12)
+	var air_y: float = p.global_position.y
+	await _tap("drain")
+	await create_timer(1.0).timeout
+	_check(p.state == p.State.ABILITY and absf(p.global_position.y - air_y) < 30.0, "drain cast in the air hangs there (moved %.0f px)" % (p.global_position.y - air_y))
+	await create_timer(2.2).timeout
+
+	# The snap: a circle of slow time until he snaps again.
+	await _reset("katana")
+	var slow = await _dummy("shade", 140.0)
+	var lone = await _dummy("crawler", 600.0)
+	await _tap("snap")
+	_check(String(p.sprite.animation) == "snap", "Z snaps his fingers (%s)" % p.sprite.animation)
+	await create_timer(0.5).timeout
+	await _shot("snap_circle")
+	_check(slow.time_scale < 0.5, "a foe in the circle is slowed (%.2f)" % slow.time_scale)
+	_check(lone.time_scale > 0.99, "one outside it is not")
+	await _tap("snap")
+	await _frames(3)
+	_check(slow.time_scale > 0.99, "snapping again lets time run")
 
 	# A move switched off is not used; a weapon switched off leaves the wheel.
 	await _reset("katana")

@@ -104,6 +104,7 @@ func _make_view() -> void:
 	sprite.position = Vector2(0, col.position.y + (col.shape as RectangleShape2D).size.y * 0.5)
 	sprite.z_index = 2
 	add_child(sprite)
+	_fit_hurtbox()
 	_play_anim("idle")
 
 
@@ -112,13 +113,14 @@ func setup(player: Combatant) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	delta *= time_scale
 	if not is_on_floor():
 		velocity.y += gravity * delta
 	_update_posture_decay(delta)
 
 	if is_dead:
 		velocity.x = 0.0
-		move_and_slide()
+		_slide()
 		return
 
 	_phase_timer -= delta
@@ -144,7 +146,7 @@ func _physics_process(delta: float) -> void:
 		_shoved -= delta
 		velocity.x = _shove
 		_shove = move_toward(_shove, 0.0, 1400.0 * delta)
-	move_and_slide()
+	_slide()
 	_update_facing_visual()
 
 
@@ -297,6 +299,22 @@ func on_hit(push: Vector2, strength: float = 1.0) -> void:
 		_flinches += 1
 		if not is_boss or _flinches <= 3:
 			_phase_timer = maxf(_phase_timer, 0.3)
+
+
+## The hurtbox is the whole figure, head to feet (the body collider stays short,
+## for walking). Sizes are the drawn figures': shade 85 px tall, the boss 105.
+const HURT_SIZE := {"shade": Vector2(26, 84), "boss": Vector2(32, 104)}
+
+
+func _fit_hurtbox() -> void:
+	var col: CollisionShape2D = $CollisionShape2D
+	var feet := col.position.y + (col.shape as RectangleShape2D).size.y * 0.5
+	var size: Vector2 = HURT_SIZE["boss" if is_boss else "shade"]
+	var box := RectangleShape2D.new()
+	box.size = size
+	var hurt: CollisionShape2D = $Hurtbox/CollisionShape2D
+	hurt.shape = box
+	hurt.position = Vector2(0, feet - size.y * 0.5)
 
 
 func _update_facing_visual() -> void:

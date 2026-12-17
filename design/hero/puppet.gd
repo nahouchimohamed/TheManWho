@@ -103,7 +103,9 @@ func is_drawn() -> bool:
 		return true
 	if clip == "sheathe":
 		return armed and _time < SHEATHED_AT
-	if armed and (clip.begins_with("s_") or clip.begins_with("f_") or clip == "transform"):
+	if clip == "transform":
+		return armed and _time >= TRANSFORM_AT  # the open hand first; then the scythe is there
+	if armed and (clip.begins_with("s_") or clip.begins_with("f_")):
 		return true
 	return armed and resolve_clip(animation) in [&"swing", &"swing_b", &"parry", &"hurt", &"deathblow", &"dead",
 		&"telegraph", &"strike", &"broken"]
@@ -289,6 +291,13 @@ func _draw() -> void:
 	if animation == &"sit_tree":
 		near = [lean + p("ua_f"), lean + p("ua_f") + p("la_f")]
 		far = [lean + p("ua_b"), lean + p("ua_b") + p("la_b")]
+	if animation == &"transform" and _time < TRANSFORM_AT:  # the arm goes out, palm open, into the dark
+		var k := smoothstep(0.05, 0.3, _time)
+		near = [lerpf(near[0], -96.0, k), lerpf(near[1], -88.0, k)]
+	if animation == &"snap":  # hand up before the chest, then the snap flicks it out
+		var k := smoothstep(0.0, 0.14, _time)
+		var flick := smoothstep(0.18, 0.24, _time)
+		near = [lerpf(near[0], lerpf(-40.0, -78.0, flick), k), lerpf(near[1], lerpf(-160.0, -120.0, flick), k)]
 	if animation == &"chain_throw":  # wound back, then flung out at the target
 		var k := smoothstep(0.06, 0.11, _time)
 		var w := smoothstep(0.0, 0.06, _time)
@@ -414,7 +423,7 @@ func _draw() -> void:
 	else:
 		_arm("arm_glove" if facing_left else "arm_bare", shoulder, near[0], near[1], Color.WHITE)
 	if animation == &"transform" and not zones:
-		_transform_fx(_grip(waist), sdir)
+		_transform_fx(shoulder + _dir(near[0]) * a + _dir(near[1]) * (b - 10.0) - FLOOR)
 
 
 func _grip(waist: Vector2) -> Vector2:
@@ -637,8 +646,12 @@ func _add_specials(c: Dictionary, ready: Dictionary) -> void:
 	for clip in ["s_idle", "s_run", "s_dash"]:
 		c[clip] = {"loop": true, "procedural": true}
 
-	c["transform"] = move.call(1.2, [[0.0, ready], [0.3, k.call(-6.0, 180.0, 9.0, -30.0, tall), "out"], [0.62, k.call(-11.0, 184.0, 9.0, -36.0, tall)],
-		[0.92, k.call(12.0, 268.0, 16.0, -18.0, wide), "in"], [1.2, hold, "out"]])
+	# The scythe: his arm goes out, darkness gathers in the open hand and becomes the blade.
+	var reach_out := {"torso": 10.0, "head": -8.0, "hip_y": 6.0, "hip_x": 4.0, "th_f": -44.0, "sh_f": 40.0, "th_b": 34.0, "sh_b": 8.0}
+	c["transform"] = move.call(1.2, [[0.0, ready], [0.3, reach_out, "out"], [0.54, reach_out.merged({"torso": 13.0}, true)],
+		[0.58, k.call(14.0, 262.0, 26.0, -22.0, wide), "snap"], [0.9, k.call(8.0, 250.0, 24.0, -26.0, wide), "out"], [1.2, hold, "out"]])
+	c["snap"] = move.call(0.5, [[0.0, ready], [0.14, ready.merged({"torso": -4.0, "head": -6.0}, true), "out"],
+		[0.24, ready.merged({"torso": 4.0, "head": 4.0}, true), "snap"], [0.5, ready, "smooth"]])
 	_add_moves(c, ready, k, move, {"wide": wide, "tall": tall, "low": low, "tuck": tuck, "up": up, "one": one})
 	var steady := {"torso": -3.0, "head": 4.0, "hip_y": 3.0, "th_f": -22.0, "sh_f": 20.0, "th_b": 22.0, "sh_b": 10.0}
 	c["drain"] = move.call(2.6, [[0.0, {}], [0.3, steady, "out"], [1.05, steady.merged({"head": 8.0}, true)],
@@ -710,6 +723,11 @@ func _add_moves(c: Dictionary, ready: Dictionary, k: Callable, move: Callable, s
 	c["k_heavy"] = move.call(0.62, [[0.0, iai], [0.05, k.call(34.0, 150.0, 8.0, -24.0, through.merged({"edge": -1.0}, true)), "in"],
 		[0.11, k.call(40.0, 286.0, 26.0, -16.0, through), "snap"], [0.2, k.call(38.0, 300.0, 28.0, -15.0, through), "out"],
 		[0.38, k.call(34.0, 304.0, 26.0, -14.0, through.merged(one, true))], [0.62, ready, "smooth"]])
+	var flick := {"torso": 6.0, "head": -4.0, "hip_y": 8.0, "th_f": -40.0, "sh_f": 44.0, "th_b": 36.0, "sh_b": 12.0}
+	c["k_ult"] = move.call(1.5, [[0.0, ready], [0.12, iai, "out"], [0.44, iai.merged({"hip_y": 23.0, "torso": 50.0}, true)],
+		[0.5, k.call(40.0, 286.0, 26.0, -16.0, through), "snap"], [0.62, k.call(38.0, 300.0, 28.0, -15.0, through), "out"],
+		[0.95, k.call(34.0, 304.0, 26.0, -14.0, through.merged(one, true))], [1.08, k.call(-4.0, 210.0, 14.0, -30.0, flick), "out"],
+		[1.16, k.call(16.0, 336.0, 16.0, -8.0, flick), "snap"], [1.5, ready, "smooth"]])
 	c["k_air"] = move.call(0.36, [[0.0, ready.merged(tuck, true)], [0.08, k.call(-10.0, 122.0, -2.0, -34.0, tuck), "out"], [0.17, k.call(24.0, 322.0, 20.0, -12.0, tuck), "linear"],
 		[0.26, k.call(22.0, 352.0, 15.0, -7.0, tuck)], [0.36, ready.merged(tuck, true)]])
 	c["f_air"] = move.call(0.9, [[0.0, ready.merged(tuck, true)], [0.2, k.call(-22.0, 70.0, -8.0, -37.0, tuck), "out"], [0.34, k.call(44.0, 366.0, 16.0, -4.0, low), "snap"],
@@ -947,25 +965,30 @@ func _drain_hand(hand: Vector2) -> void:
 	draw_arc(palm, 18.0 * grow, _time * 7.0, _time * 7.0 + 4.0, 20, Color(0.55, 0.45, 1.0, 0.8), 3.0, true)
 
 
-## Darkness streams into the raised blade; it bursts, and the scythe is there.
-func _transform_fx(grip: Vector2, sdir: Vector2) -> void:
+## Shadow gathers in his open hand; it bursts, and the scythe is in his grip.
+func _transform_fx(palm: Vector2) -> void:
+	# Shadow smoke gathers and coils around the open hand; at TRANSFORM_AT it bursts
+	# and the scythe is in his grip, still trailing smoke.
 	var t := _time
-	var core := grip + sdir * 170.0 - FLOOR
-	var gather := smoothstep(0.1, TRANSFORM_AT, t) * (1.0 - smoothstep(TRANSFORM_AT, TRANSFORM_AT + 0.3, t))
-	for i in 34:
-		var u := fposmod(t * 1.9 + i * 0.173, 1.0)
-		var a := i * 2.4 + u * 2.2
-		var at := core + Vector2(cos(a), sin(a)) * (330.0 * (1.0 - u))
-		draw_circle(at, (6.0 + 20.0 * u) * gather, Color(0.05, 0.02, 0.12, 0.5 * gather))
-	var burst := 1.0 - absf(t - TRANSFORM_AT) / 0.22
+	var gather := smoothstep(0.1, TRANSFORM_AT, t)
+	var fade := 1.0 - smoothstep(TRANSFORM_AT + 0.1, TRANSFORM_AT + 0.6, t)
+	for i in 46:  # thick black smoke, curling in toward the hand
+		var u := fposmod(t * 1.4 + i * 0.113, 1.0)
+		var a := i * 2.4 + t * (3.0 + (i % 4))
+		var r := (300.0 * (1.0 - u) + 30.0) * (1.0 - 0.45 * gather)
+		var at := palm + Vector2(cos(a), sin(a) * 0.7) * r + Vector2(0, -u * 90.0)
+		draw_circle(at, (26.0 + 46.0 * u) * maxf(gather, 0.25) * fade, Color(0.03, 0.01, 0.07, 0.55 * maxf(gather, 0.3) * fade))
+	for i in 10:  # wisps trailing off the fingers after
+		var u := fposmod(t * 2.2 + i * 0.31, 1.0)
+		draw_circle(palm + Vector2(sin(i * 1.7 + t * 3.0) * 30.0, -u * 160.0), 18.0 * (1.0 - u) * fade, Color(0.08, 0.04, 0.16, 0.5 * fade))
+	if t < TRANSFORM_AT:
+		draw_circle(palm, 60.0 * gather, Color(0.01, 0.0, 0.03, 0.92))
+		draw_arc(palm, 74.0 * gather, t * 8.0, t * 8.0 + 4.2, 28, Color(0.5, 0.45, 1.0, 0.85 * gather), 8.0, true)
+		draw_arc(palm, 50.0 * gather, -t * 11.0, -t * 11.0 + 3.0, 24, Color(0.4, 0.55, 1.0, 0.6 * gather), 5.0, true)
+	var burst := 1.0 - absf(t - TRANSFORM_AT) / 0.2
 	if burst > 0.0:
-		draw_circle(core, 150.0 * burst, Color(0.04, 0.02, 0.12, 0.9 * burst))
-		draw_arc(core, 40.0 + 260.0 * (1.0 - burst), 0.0, TAU, 56, Color(0.45, 0.65, 1.0, burst), 14.0 * burst, true)
-		for i in 9:
-			var d := Vector2.from_angle(i * TAU / 9.0 + 0.4)
-			draw_colored_polygon(PackedVector2Array([core + d.orthogonal() * 12.0 * burst, core + d * (150.0 + 90.0 * (i % 2)), core - d.orthogonal() * 12.0 * burst]),
-				Color(0.75, 0.85, 1.0, burst))
-
+		draw_circle(palm, 200.0 * burst, Color(0.03, 0.01, 0.08, 0.85 * burst))
+		draw_arc(palm, 60.0 + 380.0 * (1.0 - burst), 0.0, TAU, 56, Color(0.5, 0.6, 1.0, burst), 18.0 * burst, true)
 
 ## A long dark haft with a great crescent blade, edged in blue light. `grip` is the hand,
 ## `sdir` points from the hand to the blade end; a spear point finishes the other end.
@@ -1357,7 +1380,7 @@ const TRAILS := {&"swing": Vector3(0.09, 0.21, 1), &"swing_b": Vector3(0.08, 0.1
 	&"k_counter": Vector3(0.08, 0.24, 0), &"k_air": Vector3(0.08, 0.22, 1), &"k_heavy": Vector3(0.04, 0.22, 1), &"f_air": Vector3(0.2, 0.36, 1), &"f_counter": Vector3(0.12, 0.46, 0),
 	&"sp_2": Vector3(0.1, 0.26, 1), &"sp_up": Vector3(0.08, 0.16, 0), &"sp_finisher": Vector3(0.6, 0.78, 0), &"sp_air": Vector3(0.08, 0.28, 1),
 	&"sp_counter": Vector3(0.08, 0.18, 1), &"sp_plunge": Vector3(0.2, 0.36, 1),
-	&"bw_counter": Vector3(0.06, 0.12, 1), &"sp_ult": Vector3(0.08, 0.95, 1), &"dg_ult": Vector3(0.2, 1.0, 0),
+	&"bw_counter": Vector3(0.06, 0.12, 1), &"sp_ult": Vector3(0.08, 0.95, 1), &"k_ult": Vector3(0.46, 0.62, 1), &"dg_ult": Vector3(0.2, 1.0, 0),
 	&"dg_1": Vector3(0.04, 0.14, 1), &"dg_3": Vector3(0.1, 0.2, 1), &"dg_up": Vector3(0.06, 0.16, -1), &"dg_down": Vector3(0.06, 0.13, 1),
 	&"dg_air": Vector3(0.04, 0.3, 0), &"dg_rush": Vector3(0.0, 0.1, 0), &"dg_counter": Vector3(0.06, 0.28, 0), &"dg_heavy": Vector3(0.02, 0.5, 0),
 	&"dg_finisher": Vector3(0.2, 0.6, 0), &"dg_finisher_air": Vector3(0.1, 0.5, 0),

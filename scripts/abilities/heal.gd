@@ -12,13 +12,14 @@ var _motes: CPUParticles2D
 
 
 func _init() -> void:
+	floats = true
 	id = "heal"
 	action = "heal"
 	hold = true
 
 
 func try_start(p: Node) -> bool:
-	if not p.is_on_floor() or p.scythe_left > 0.0 or p.power < COST or p.health >= p.max_health:
+	if p.scythe_left > 0.0 or p.power < COST or p.health >= p.max_health:
 		return false
 	_done = 0.0
 	p.velocity = Vector2.ZERO

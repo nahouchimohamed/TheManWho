@@ -50,7 +50,7 @@ func setup(player: Combatant, enemy: Combatant) -> void:
 		_player.arrows_changed.connect(func (_left, _most): _show_weapon())
 	if enemy != null:
 		set_enemy_target(enemy, "ASHEN BLADE")
-	hint.text = "A/D move · Space jump · Shift dash · LMB strike (W/S aim) · RMB parry · Tab weapons · E deathblow · R scythe · F drain · C heal"
+	hint.text = "A/D move · Space jump · Shift dash · LMB strike (W/S aim) · RMB parry · Tab weapons · E deathblow · Q chain · R ultimate · G scythe · Z snap · F drain · C heal"
 	if ui_theme == null:
 		banner.add_theme_font_size_override("font_size", 22)
 	banner.modulate = Color(1.0, 0.95, 0.88, 0.92)
@@ -108,9 +108,9 @@ func _on_player_power(value: float) -> void:
 	if float(_player.get("scythe_left")) > 0.0:
 		_power_text.text = "SCYTHE"
 	elif value >= 100.0:
-		_power_text.text = "R scythe  ·  F drain  ·  C heal"
+		_power_text.text = "R ultimate  ·  G scythe  ·  Z snap  ·  F drain  ·  C heal"
 	elif value >= 50.0:
-		_power_text.text = "F drain  ·  hold C heal"
+		_power_text.text = "Z snap  ·  F drain  ·  hold C heal"
 	else:
 		_power_text.text = ""
 	_power.modulate = Color(1.5, 1.5, 1.6) if value >= 100.0 else Color.WHITE

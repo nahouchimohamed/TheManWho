@@ -25,7 +25,7 @@ func _behave(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, facing * SPEED, 600.0 * delta)
 	if not is_on_floor():
 		velocity.y += gravity * delta
-	move_and_slide()
+	_slide()
 	if is_on_wall():
 		facing = -facing
 	_play("walk")

@@ -72,20 +72,21 @@ func setup(player: Combatant) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	delta *= time_scale
 	_update_posture_decay(delta)
 	_contact_cd = maxf(0.0, _contact_cd - delta)
 	if is_dead:
 		velocity = velocity.move_toward(Vector2.ZERO, 900.0 * delta)
 		if _uses_gravity():
 			velocity.y += gravity * delta
-		move_and_slide()
+		_slide()
 		return
 	if _hurt_left > 0.0:
 		_hurt_left -= delta
 		velocity = velocity.move_toward(Vector2.ZERO, 1200.0 * delta)
 		if _uses_gravity() and not is_on_floor():
 			velocity.y += gravity * delta
-		move_and_slide()
+		_slide()
 		if _hurt_left <= 0.0 and not is_posture_broken:
 			_play("idle")
 		return
@@ -93,7 +94,7 @@ func _physics_process(delta: float) -> void:
 		_stun_left -= delta
 		velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
 		_reel(delta)
-		move_and_slide()
+		_slide()
 		_play("broken")
 		if _stun_left <= 0.0:
 			recover_posture()
@@ -101,7 +102,7 @@ func _physics_process(delta: float) -> void:
 	if passive:
 		velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
 		velocity.y = velocity.y + gravity * delta if _uses_gravity() else 0.0
-		move_and_slide()
+		_slide()
 		if is_instance_valid(_player):
 			face_toward(_player.global_position.x)
 		_play("idle")

@@ -16,6 +16,7 @@ var _fx: SlashFx
 
 
 func _init() -> void:
+	floats = true
 	id = "drain"
 	action = "drain"
 	invulnerable = true
@@ -37,7 +38,7 @@ func targets(p: Node) -> Array:
 
 
 func try_start(p: Node) -> bool:
-	if not p.is_on_floor() or p.scythe_left > 0.0 or p.power < COST:
+	if p.scythe_left > 0.0 or p.power < COST:
 		return false
 	var found := targets(p)
 	if found.is_empty():
