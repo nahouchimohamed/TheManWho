@@ -1,6 +1,6 @@
 extends Ability
 
-## A full bar turns the katana into the scythe for a while. Its attacks are
+## The katana's ultimate: a full bar turns it into the scythe for a while. Its attacks are
 ## data/weapons/scythe.json; its looks are the s_* clips.
 
 const TRANSFORM_TIME := 1.2
@@ -15,7 +15,7 @@ func _init() -> void:
 
 
 func try_start(p: Node) -> bool:
-	if p.power < p.POWER_MAX or p.scythe_left > 0.0:
+	if p.power < p.POWER_MAX or p.scythe_left > 0.0 or p.weapon != "katana":  # the katana's ultimate
 		return false
 	_left = TRANSFORM_TIME
 	p.scythe_left = p.SCYTHE_TIME

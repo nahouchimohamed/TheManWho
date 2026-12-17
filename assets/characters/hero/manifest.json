@@ -626,6 +626,32 @@
     ]
    }
   },
+  "bw_ult": {
+   "frames": 48,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     102,
+     157
+    ],
+    "left": [
+     102,
+     157
+    ]
+   },
+   "anchor": {
+    "right": [
+     41.5,
+     154.0
+    ],
+    "left": [
+     60.5,
+     154.0
+    ]
+   }
+  },
   "bw_wall_cling": {
    "frames": 14,
    "columns": 8,
@@ -1975,6 +2001,32 @@
     "left": [
      52.5,
      137.0
+    ]
+   }
+  },
+  "dg_ult": {
+   "frames": 62,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     153,
+     168
+    ],
+    "left": [
+     153,
+     168
+    ]
+   },
+   "anchor": {
+    "right": [
+     49.5,
+     165.0
+    ],
+    "left": [
+     103.5,
+     165.0
     ]
    }
   },
@@ -4342,6 +4394,32 @@
     "left": [
      118.5,
      137.0
+    ]
+   }
+  },
+  "sp_ult": {
+   "frames": 55,
+   "columns": 8,
+   "fps": 48,
+   "loop": false,
+   "frame": {
+    "right": [
+     200,
+     254
+    ],
+    "left": [
+     200,
+     254
+    ]
+   },
+   "anchor": {
+    "right": [
+     71.5,
+     233.0
+    ],
+    "left": [
+     128.5,
+     233.0
     ]
    }
   },
