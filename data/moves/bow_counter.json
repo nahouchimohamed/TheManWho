@@ -1,0 +1,36 @@
+{
+	"enabled": true,
+	"clip": "bw_counter",
+	"length": 0.5,
+	"active": [
+		0.06,
+		0.14
+	],
+	"cancel": 0.36,
+	"damage": 24,
+	"posture": 36,
+	"box": [
+		80,
+		60
+	],
+	"offset": [
+		36,
+		-34
+	],
+	"knock": [
+		380,
+		-140
+	],
+	"recoil": 70,
+	"stop": 0.15,
+	"shake": 2.4,
+	"lunge": [
+		200,
+		0.04,
+		0.12
+	],
+	"fx": "spark",
+	"color": "#c8f0b8",
+	"sound": "swing",
+	"pitch": 0.75
+}

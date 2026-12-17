@@ -202,6 +202,29 @@ func _initialize() -> void:
 	await _frames(8)
 	await _shot("spear_charge")
 
+	# Bow heavy: hold past full draw, the arrow passes through two foes.
+	await _reset("bow")
+	var t1 = await _dummy("shade", 140.0)
+	var t2 = await _dummy("shade", 220.0)
+	var eye: Vector2 = p.global_position + Vector2(0, -46)
+	p.aim_at = eye + ((t1.global_position + t2.global_position) * 0.5 + Vector2(0, -16) - eye) * 4.0  # through both bodies
+	Input.action_press("attack")
+	await create_timer(1.2).timeout
+	await _shot("bow_heavy_draw")
+	Input.action_release("attack")
+	await _frames(6)
+	await _shot("bow_heavy")
+	await _frames(30)
+	_check(999.0 - t1.health >= 30.0 and 999.0 - t2.health >= 30.0, "a full held shot pierces both (%.0f, %.0f)" % [999.0 - t1.health, 999.0 - t2.health])
+	# Bow counter: strike right after a parry swings the bow, no aiming.
+	await _reset("bow")
+	var bf = await _dummy("shade", 60.0)
+	await _tap("deflect")
+	p.receive_enemy_attack(bf, 10.0, 10.0)
+	await _tap("attack")
+	_check(String(p.sprite.animation) == "bw_counter", "a bow strike after a parry is its counter (%s)" % p.sprite.animation)
+	await _frames(40)
+
 	# Bow: an arrow flies and hits; up aim; arrows run out and come back.
 	await _reset("bow")
 	var target = await _dummy("shade", 260.0)

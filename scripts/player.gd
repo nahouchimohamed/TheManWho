@@ -708,7 +708,7 @@ func _choose_move() -> String:
 
 func _start_attack() -> void:
 	var w := current_weapon()
-	if w.has("ranged"):
+	if w.has("ranged") and not (_counter_left > 0.0 and w.has("counter")):  # right after a parry the bow strikes instead
 		_start_aim()
 		return
 	var held := Input.get_axis("move_left", "move_right")
@@ -1009,6 +1009,11 @@ func _process_aim(delta: float) -> void:
 	if before < float(bow["full_draw"]) and _drawn >= float(bow["full_draw"]):
 		SlashFx.spawn(self, "swap", global_position + Vector2(facing * 16, -46), facing).color = Color(str(current_weapon().get("color")))
 		SFX.play("ui_move", 1.7)
+	var heavy_at := float(bow["full_draw"]) + float(bow.get("heavy_after", 0.45))
+	if bow.has("heavy") and before < heavy_at and _drawn >= heavy_at:  # held on: the heavy shot is ready
+		SlashFx.spawn(self, "swap", global_position + Vector2(facing * 16, -46), facing).color = Color(0.55, 1.0, 0.7)
+		SFX.play("parry", 1.5)
+		sprite.modulate = Color(1.25, 1.4, 1.25)
 	if is_on_floor():
 		velocity.x = move_toward(velocity.x, 0.0, FRICTION * delta)
 	else:
@@ -1030,6 +1035,14 @@ func _loose(bow: Dictionary) -> void:
 	arrow.velocity = _aim * lerpf(bow["speed"][0], bow["speed"][1], u)
 	arrow.damage = lerpf(bow["damage"][0], bow["damage"][1], u)
 	arrow.posture = lerpf(bow["posture"][0], bow["posture"][1], u)
+	if bow.has("heavy") and _drawn >= float(bow["full_draw"]) + float(bow.get("heavy_after", 0.45)):
+		var heavy: Dictionary = bow["heavy"]
+		arrow.pierce = true
+		arrow.velocity = _aim * float(heavy["speed"])
+		arrow.damage = float(heavy["damage"])
+		arrow.posture = float(heavy["posture"])
+		hit_landed.emit(global_position + Vector2(0, -46), _aim, 0.05, 2.0)
+	sprite.modulate = Color.WHITE
 	arrow.z_index = 4
 	arrow.top_level = true
 	add_child(arrow)

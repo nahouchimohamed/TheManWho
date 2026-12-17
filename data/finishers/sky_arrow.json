@@ -1,0 +1,38 @@
+{
+	"enabled": true,
+	"name": "Sky Arrow",
+	"kinds": [
+		"shade",
+		"boss",
+		"crawler",
+		"flyer"
+	],
+	"weapon": "bow",
+	"order": 32,
+	"clip": "bw_finisher_air",
+	"time": 1.0,
+	"hit": 0.46,
+	"fx": "burst",
+	"react": "slam",
+	"zoom": 1.24,
+	"shake": 2.8,
+	"stop": 0.2,
+	"path": [
+		[
+			0.2,
+			-60,
+			-120
+		],
+		[
+			0.46,
+			-60,
+			-110
+		],
+		[
+			1.0,
+			-70,
+			0
+		]
+	],
+	"needs": "air"
+}
