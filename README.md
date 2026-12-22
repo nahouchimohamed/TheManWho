@@ -24,14 +24,16 @@ Keep the project folder together (the exe expects assets next to `build/`).
 
 - **A / D** — move · **W / S** — aim up / down
 - **Space** — jump (twice) · **Shift** — dash
-- **LMB** — strike (tap again to combo; hold with the spear to charge, with the bow to draw)
+- **Mouse** — aims the bow and the chain
+- **LMB** — strike (tap again to combo) · **hold LMB** — heavy attack, different per weapon (bow: keep holding past full draw for a piercing shot)
   - W + strike cuts upward; S + strike in the air bounces off enemies and thorns
   - strike out of a dash, or straight after a parry, for a stronger blow
 - **RMB** — parry (time it as the enemy telegraphs)
-- **Tab** — tap: previous weapon · hold: weapon wheel (katana, spear, bow, chain sickle)
-- **R** — scythe (full bar) · **F** — life drain (half) · hold **C** — heal (half)
+- **Tab** — tap: previous weapon · hold: weapon wheel (katana, spear, bow, twin daggers)
+- **Q** — chain toward the mouse: grapple rings, cling to walls (W climbs, Space jumps off), pull small enemies, zip to big ones
+- **R** — ultimate (full bar): katana scythe · spear whirl and slam · bow arrow rain on the mouse · dagger shadow dash · **F** — life drain (half) · hold **C** — heal (half)
 - **E** — deathblow / execute / take the blade
-- **Q** — spare (when the Ashen Blade's posture breaks the second time)
+- **Q** — also spares the Ashen Blade when his posture breaks the second time
 
 ## Adding, removing and restyling moves
 
@@ -39,10 +41,10 @@ Each one is its own file. Delete the file, or set `"enabled": false`, to remove 
 
 | Folder | One file is | What you can change |
 | --- | --- | --- |
-| `data/weapons/` | a weapon on the wheel | its combo, up / down / dash / charge moves, colour |
+| `data/weapons/` | a weapon on the wheel | its combo, up / down / air / dash / counter / heavy moves, colour |
 | `data/moves/` | one attack | animation, timing, hitbox, damage, knockback, hit freeze, effect, colour |
 | `data/finishers/` | one deathblow | enemies, weapon, animation, when it lands, camera beat, path |
-| `scripts/abilities/` | one power (drain, heal, scythe) | everything about it |
+| `scripts/abilities/` | one power (drain, heal, chain, scythe, ultimates) | everything about it |
 
 To restyle a move, redraw its sheet in `assets/characters/hero/` or point its `"clip"`
 at another one. The animations are keyed in `design/hero/puppet.gd`; render with

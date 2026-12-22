@@ -14,6 +14,7 @@ const COUNTER_WINDOW := 0.45   # after a parry, a strike becomes the counter
 const DASH_STRIKE_WINDOW := 0.12
 const CHARGE_TIME := 0.32      # (kept for older checks) see HOLD_AFTER and HEAVY_READY
 const HOLD_AFTER := 0.2        # strike held this long: he drops into the weapon's heavy stance
+const HOLD_MOST := 2.5      # held this long, the heavy goes off by itself
 const HEAVY_READY := 0.42      # in the stance this long: letting go looses the heavy attack
 const DASH_BUFFER := 0.15
 const PARRY_REPEAT := 0.5      # parrying again this soon after a miss gets a shorter window
@@ -68,6 +69,8 @@ var _state_timer: float = 0.0
 var _attack_hit_done: bool = false
 var _deathblow_target: Combatant = null
 var can_deathblow: bool = false
+var _hang_spent := false
+var no_power := false  ## set by an ultimate: its hits do not fill the bar
 var _buffer: Buffered = Buffered.NONE
 var _buffer_timer: float = 0.0
 var _deathblow_start: Vector2 = Vector2.ZERO
@@ -178,6 +181,7 @@ func _physics_process(delta: float) -> void:
 		_air_jumps = 1
 		_air_dash = true
 		_bouncing = false
+		_hang_spent = false
 		if not _was_on_floor and velocity.y >= 0.0:
 			_land_squash = LAND_DUST_TIME
 			_puff_dust(10 if _fall_speed < 500.0 else 18)
@@ -489,7 +493,7 @@ func _try_grab() -> bool:
 	var feet := global_position
 	# A ray that starts inside a taller wall reports nothing, which is what we want.
 	var top := _ray(feet + Vector2(facing * 17, -GRAB_TOP), feet + Vector2(facing * 17, -GRAB_BOTTOM))
-	if top.is_empty() or top.normal.y > -0.7:
+	if top.is_empty() or top.normal.y > -0.7 or (top.collider is Node and top.collider.is_in_group("no_grapple")):
 		return false
 	var y: float = top.position.y
 	var face := _ray(Vector2(feet.x, y + 6.0), Vector2(feet.x + facing * 24.0, y + 6.0))
@@ -803,7 +807,7 @@ func _process_hold(delta: float) -> void:
 		state = State.IDLE
 		_try_jump()
 		return
-	if Input.is_action_pressed("attack"):
+	if Input.is_action_pressed("attack") and _held < HOLD_MOST:
 		return
 	sprite.modulate = Color(1, 1, 1, sprite.modulate.a)
 	if _held >= HEAVY_READY:
@@ -882,12 +886,13 @@ func _strike(foe: Combatant, m: Dictionary) -> void:
 	hit_landed.emit(body_at, Vector2(away, -0.2 if push.y >= 0.0 else -0.8), float(m["stop"]), float(m["shake"]))
 	if not _attack_hit_done:
 		_attack_hit_done = true
+		if not no_power:
+			_gain_power(POWER_HIT)  # once a move, however many times it cuts
+			_add_arrow()
 		if m.has("pogo"):
 			_pogo(float(m["pogo"]))
 		elif is_on_floor() and not m.get("pull", false):
 			velocity.x = -facing * float(m.get("recoil", 0.0))
-	_gain_power(POWER_HIT)
-	_add_arrow()
 
 
 func _process_attack(delta: float) -> void:
@@ -902,8 +907,10 @@ func _process_attack(delta: float) -> void:
 			var keep := facing  # steer, but the cut stays aimed where it started
 			_apply_move_accel(delta, Input.get_axis("move_left", "move_right"))
 			facing = keep
-		if _move.get("hang", false):
-			velocity.y = minf(velocity.y, 60.0)  # the spin hangs in the air
+		if _move.get("hang", false) and (not _hang_spent or _move.has("_hung")):
+			_hang_spent = true
+			_move["_hung"] = true
+			velocity.y = minf(velocity.y, 60.0)  # the spin hangs in the air, once a jump
 	elif float(lunge[0]) != 0.0 and elapsed >= float(lunge[1]) and elapsed <= float(lunge[2]):
 		velocity.x = facing * float(lunge[0])
 		_move["_lunging"] = true
@@ -1062,15 +1069,17 @@ func _loose(bow: Dictionary) -> void:
 
 func arrow_hit(foe: Combatant, arrow: Node, at: Vector2) -> void:
 	var dir: Vector2 = arrow.velocity.normalized()
+	var share := 0.45 if arrow.get("no_power") and foe.get("is_boss") else 1.0  # an ultimate's rain on a boss
 	if foe.is_posture_broken:
-		foe.take_damage(arrow.damage * 0.25, 0.0)
+		foe.take_damage(arrow.damage * 0.25 * share, 0.0)
 	else:
-		foe.take_damage(arrow.damage, arrow.posture)
+		foe.take_damage(arrow.damage * share, arrow.posture * share)
 	foe.on_hit(Vector2(dir.x * 190.0, minf(0.0, dir.y * 160.0)), arrow.damage / 20.0)
 	SlashFx.spawn(self, "spark", at, signf(dir.x) if dir.x != 0.0 else 1.0)
 	SFX.play("hit", 1.4)
 	hit_landed.emit(at, dir, 0.03 + arrow.damage * 0.0015, 0.5 + arrow.damage * 0.04)
-	_gain_power(POWER_HIT * 0.6)
+	if not arrow.get("no_power"):
+		_gain_power(POWER_HIT * 0.6)
 
 
 ## An empty quiver slowly finds two arrows again.

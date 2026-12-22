@@ -115,6 +115,7 @@ func _build_collision() -> void:
 		_add_block(_rect(w["rect"]), "Wall_" + str(w.get("id", "")))
 	for g in layout.get("gates", []):
 		_gates[str(g["id"])] = _add_block(_rect(g["rect"]), "Gate_" + str(g["id"]))
+		_gates[str(g["id"])].add_to_group("no_grapple")  # no climbing over a shut gate
 	for h in layout.get("hazards", []):
 		_hazards.append(_rect(h["rect"]))
 	player.hazards = _hazards

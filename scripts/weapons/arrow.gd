@@ -8,6 +8,7 @@ var velocity := Vector2.ZERO
 var damage := 10.0
 var posture := 10.0
 var shooter: Node2D
+var no_power := false  ## an ultimate's arrow: fills no bar
 var pierce := false  ## a heavy shot: flies flat and passes through every enemy in its way
 var _life := 1.6
 var _stuck := false

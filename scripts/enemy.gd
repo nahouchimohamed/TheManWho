@@ -28,6 +28,8 @@ var passive := false
 
 var phase: Phase = Phase.IDLE
 var _phase_timer: float = 0.8
+var _flinches := 0
+var _flinch_since := -10.0
 var _player: Combatant = null
 var _strike_resolved: bool = false
 var _combo_index: int = 0
@@ -286,7 +288,15 @@ func on_hit(push: Vector2, strength: float = 1.0) -> void:
 	_squash.tween_property(sprite, "rotation", 0.0, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_squash.tween_property(sprite, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	if phase == Phase.IDLE or phase == Phase.RECOVER:
-		_phase_timer = maxf(_phase_timer, 0.3)
+		# Poise: the first few hits in a short while hold him back; after that he
+		# fights through them, so mashing can't keep a boss from ever attacking.
+		var now := Time.get_ticks_msec() / 1000.0
+		if now - _flinch_since > 1.2:
+			_flinch_since = now
+			_flinches = 0
+		_flinches += 1
+		if not is_boss or _flinches <= 3:
+			_phase_timer = maxf(_phase_timer, 0.3)
 
 
 func _update_facing_visual() -> void:

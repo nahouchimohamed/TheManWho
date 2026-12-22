@@ -11,7 +11,7 @@ const Arrow := preload("res://scripts/weapons/arrow.gd")
 
 const ULTS := {
 	"spear": {"clip": "sp_ult", "time": 1.15},
-	"bow": {"clip": "bw_ult", "time": 1.0},
+	"bow": {"clip": "bw_ult", "time": 1.3},
 	"daggers": {"clip": "dg_ult", "time": 1.3},
 }
 const SPIN := {"damage": 9.0, "posture": 14.0, "knock": [160, -60], "shake": 1.0, "stop": 0.04, "fx": "spark", "color": "#ffcf7a"}
@@ -23,6 +23,8 @@ const RAIN_ARROWS := 22
 const RAIN_WIDTH := 150.0
 const BLINK_RANGE := 380.0
 const BLINK_EVERY := 0.14
+const GUARDED := 0.4       # he can't be hit only while winding up
+const ON_BOSS := 0.45      # bosses take this share of an ultimate's damage and posture
 
 var _kind := ""
 var _t := 0.0
@@ -46,6 +48,8 @@ func try_start(p: Node) -> bool:
 		return false
 	_kind = p.weapon
 	_t = 0.0
+	invulnerable = true
+	p.no_power = true
 	_slammed = false
 	_spin_next = 0.12
 	var u: Dictionary = ULTS[_kind]
@@ -77,6 +81,7 @@ func try_start(p: Node) -> bool:
 
 func process(p: Node, delta: float) -> bool:
 	_t += delta
+	invulnerable = _t < GUARDED
 	var u: Dictionary = ULTS[_kind]
 	if p.power > 0.0:  # its own hits don't fill the bar back up
 		p.spend_power(p.power)
@@ -86,11 +91,11 @@ func process(p: Node, delta: float) -> bool:
 			if _t >= _spin_next and _t < 0.7:  # the spin: everything around him, again and again
 				_spin_next += 0.14
 				for f in _foes_near(p, SPIN_REACH):
-					p._strike(f, SPIN)
+					_hit(p, f, SPIN)
 			if _t >= 0.82 and not _slammed:
 				_slammed = true
 				for f in _foes_near(p, SLAM_REACH):
-					p._strike(f, SLAM)
+					_hit(p, f, SLAM)
 				SlashFx.spawn(p, "vertical", p.global_position + Vector2(p.facing * 90.0, -20.0), p.facing).color = Color("#ffcf7a")
 				p.hit_landed.emit(p.global_position + Vector2(p.facing * 90.0, 0.0), Vector2(0, 1), 0.12, 4.0)
 		"bow":
@@ -104,7 +109,7 @@ func process(p: Node, delta: float) -> bool:
 			while _rain_left > 0 and _t >= _rain_next:  # ...and comes down over the mark
 				_rain_left -= 1
 				_rain_next += 0.035
-				var x := _rain_at.x + randf_range(-RAIN_WIDTH, RAIN_WIDTH) * 0.5
+				var x := _rain_at.x + (randf() + randf() - 1.0) * RAIN_WIDTH * 0.5  # thickest on the mark
 				var from := Vector2(x - 60.0, _rain_at.y - 520.0)
 				_arrow(p, from, Vector2(60.0, 520.0).normalized() * 1300.0, 14.0, 18.0)
 		"daggers":
@@ -112,24 +117,54 @@ func process(p: Node, delta: float) -> bool:
 			if _t >= _spin_next and not _marks.is_empty():
 				_spin_next += BLINK_EVERY
 				var f = _marks.pop_front()
-				if is_instance_valid(f) and not f.is_dead:
+				var spot := _spot_by(p, f) if is_instance_valid(f) and not f.is_dead else Vector2.INF
+				if spot != Vector2.INF:
 					p._ghost()
-					var side := -1.0 if p.global_position.x > f.global_position.x else 1.0
-					p.global_position = Vector2(f.global_position.x + side * 46.0, p.global_position.y)
+					var side := signf(spot.x - f.global_position.x)
+					p.global_position = spot
 					p.facing = -int(side)
 					p.sprite.flip_h = p.facing < 0
-					p._strike(f, BLINK)
+					_hit(p, f, BLINK)
 					SFX.play("dash", 1.6)
 			elif _marks.is_empty() and _t >= _spin_next and _t < float(u["time"]) - 0.2:
 				_spin_next = INF
 				p._ghost()
+				p.global_position = _home  # ...and he is back where he started
 				SlashFx.spawn(p, "swap", p.global_position + Vector2(0, -40), p.facing).color = Color("#b99cff")
-	return _t < float(u["time"])
+	if _t >= float(u["time"]):
+		p.no_power = false
+		return false
+	return true
 
 
-func stop(_p: Node) -> void:
+func stop(p: Node) -> void:
 	_marks.clear()
 	_rain_left = 0
+	p.no_power = false
+
+
+## A boss takes only part of it: one ultimate shouldn't end a duel by itself.
+func _hit(p: Node, f: Node, m: Dictionary) -> void:
+	if f.get("is_boss"):
+		m = m.duplicate()
+		m["damage"] = float(m["damage"]) * ON_BOSS
+		m["posture"] = float(m["posture"]) * ON_BOSS
+	p._strike(f, m)
+
+
+## Where he can stand beside a foe: in plain sight of where he started, on the floor.
+func _spot_by(p: Node, f: Node) -> Vector2:
+	if not p._ray(_home + Vector2(0, -40), f.global_position + Vector2(0, -30)).is_empty():
+		return Vector2.INF  # a wall between them
+	for side in [-1.0, 1.0] if _home.x < f.global_position.x else [1.0, -1.0]:
+		var x: float = f.global_position.x + side * 46.0
+		var down: Dictionary = p._ray(Vector2(x, f.global_position.y - 60.0), Vector2(x, f.global_position.y + 120.0))
+		if down.is_empty():
+			continue
+		var feet := Vector2(x, down.position.y - 1.0)
+		if p._fits(feet) and p._ray(_home + Vector2(0, -40), feet + Vector2(0, -40)).is_empty():
+			return feet
+	return Vector2.INF
 
 
 func _foes_near(p: Node, reach: float) -> Array:
@@ -143,6 +178,7 @@ func _foes_near(p: Node, reach: float) -> Array:
 func _arrow(p: Node, at: Vector2, v: Vector2, damage: float, posture: float) -> void:
 	var a := Arrow.new()
 	a.shooter = p if damage > 0.0 else null
+	a.no_power = true
 	a.velocity = v
 	a.damage = damage
 	a.posture = posture
