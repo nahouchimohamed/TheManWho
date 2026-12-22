@@ -22,7 +22,7 @@ func is_playing() -> bool:
 
 
 func _process(delta: float) -> void:
-	_anim_time += delta
+	_anim_time += delta * speed_scale
 
 
 func _on_flip() -> void:

@@ -191,7 +191,9 @@ func _physics_process(delta: float) -> void:
 	else:
 		_coyote = maxf(0.0, _coyote - delta)
 		_fall_speed = velocity.y
-		if not state in [State.DASH, State.HANG, State.CLIMB, State.DEATHBLOW]:
+		if state == State.ABILITY and _ability and _ability.floats:
+			velocity.y = move_toward(velocity.y, 0.0, 2400.0 * delta)  # a power cast in the air holds him there
+		elif not state in [State.DASH, State.HANG, State.CLIMB, State.DEATHBLOW]:
 			velocity.y += gravity * delta
 	_dash_cd = maxf(0.0, _dash_cd - delta)
 	_regrab = maxf(0.0, _regrab - delta)
@@ -1304,6 +1306,8 @@ func _try_ability(a: Ability) -> void:
 	state = State.ABILITY
 	_ability = a
 	_charge = -1.0
+	if a.floats and not is_on_floor():
+		velocity.y = minf(velocity.y, 0.0)
 	_sheathe_in = 0.0
 
 

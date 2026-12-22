@@ -31,7 +31,9 @@ Keep the project folder together (the exe expects assets next to `build/`).
 - **RMB** — parry (time it as the enemy telegraphs)
 - **Tab** — tap: previous weapon · hold: weapon wheel (katana, spear, bow, twin daggers)
 - **Q** — chain toward the mouse: grapple rings, cling to walls (W climbs, Space jumps off), pull small enemies, zip to big ones
-- **R** — ultimate (full bar): katana scythe · spear whirl and slam · bow arrow rain on the mouse · dagger shadow dash · **F** — life drain (half) · hold **C** — heal (half)
+- **R** — ultimate (full bar): katana iai flash · spear whirl and slam · bow arrow rain on the mouse · dagger shadow dash
+- **G** — shadow scythe (full bar), whatever weapon is in hand
+- **Z** — snap: a circle of slowed time around him until you snap again or the bar runs dry · **F** — life drain (half) · hold **C** — heal (half)
 - **E** — deathblow / execute / take the blade
 - **Q** — also spares the Ashen Blade when his posture breaks the second time
 
@@ -44,7 +46,7 @@ Each one is its own file. Delete the file, or set `"enabled": false`, to remove 
 | `data/weapons/` | a weapon on the wheel | its combo, up / down / air / dash / counter / heavy moves, colour |
 | `data/moves/` | one attack | animation, timing, hitbox, damage, knockback, hit freeze, effect, colour |
 | `data/finishers/` | one deathblow | enemies, weapon, animation, when it lands, camera beat, path |
-| `scripts/abilities/` | one power (drain, heal, chain, scythe, ultimates) | everything about it |
+| `scripts/abilities/` | one power (drain, heal, chain, scythe, snap, ultimates) | everything about it |
 
 To restyle a move, redraw its sheet in `assets/characters/hero/` or point its `"clip"`
 at another one. The animations are keyed in `design/hero/puppet.gd`; render with

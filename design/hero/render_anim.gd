@@ -127,6 +127,8 @@ const HERO := {"idle": [48, 16.8, true], "walk": [24, 24.0, true], "run": [16, 3
 	"bw_counter": [24, 48.0, false],
 	"bw_ult": [48, 48.0, false],
 	"sp_ult": [55, 48.0, false],
+	"k_ult": [72, 48.0, false],
+	"snap": [24, 48.0, false],
 	"dg_ult": [62, 48.0, false],
 	"bw_finisher_air": [48, 48.0, false],
 	"dg_idle": [20, 12.5, true],

@@ -33,7 +33,32 @@ func _ready() -> void:
 	_emit_vitals()
 
 
+## Slowed time: 1 is normal. Set by the snap's circle (scripts/abilities/snap.gd).
+var time_scale := 1.0
+
+
+func set_time_scale(v: float) -> void:
+	if is_equal_approx(v, time_scale):
+		return
+	time_scale = v
+	var view = get("sprite")
+	if view is CharacterView:
+		view.speed_scale = v
+
+
+## move_and_slide, but only as far as slowed time allows.
+func _slide() -> void:
+	if time_scale >= 0.999:
+		move_and_slide()
+		return
+	var keep := velocity
+	velocity *= time_scale
+	move_and_slide()
+	velocity = velocity / time_scale if time_scale > 0.001 else keep
+
+
 func _physics_process(delta: float) -> void:
+	delta *= time_scale
 	if is_dead:
 		return
 	if not is_on_floor():

@@ -19,6 +19,8 @@ var _volumes := {
 	"sheathe": -6.0,
 	"ui_select": -8.0,
 	"ui_move": -12.0,
+	"tick": 2.0,
+	"tock": 2.0,
 }
 
 

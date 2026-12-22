@@ -1,15 +1,19 @@
 extends Ability
 
-## A full bar on R: each weapon but the katana (which becomes the scythe, see
-## scythe.gd) has one ultimate of its own. Delete this file to remove them all;
-## a weapon missing from ULTS simply has none.
+## A full bar on R: each weapon has one ultimate of its own. Delete this file to
+## remove them all; a weapon missing from ULTS simply has none.
+##   katana  - the iai stance, one flash through everything ahead; he flicks the
+##             blade clean, and only then do they fall
 ##   spear   - a spinning sweep that cuts all around, ending in an overhead slam
 ##   bow     - a volley loosed into the sky that rains down where the mouse is
 ##   daggers - he blinks from foe to foe, cutting each, and comes back
 
 const Arrow := preload("res://scripts/weapons/arrow.gd")
 
+const Streak := preload("res://scripts/weapons/streak.gd")
+
 const ULTS := {
+	"katana": {"clip": "k_ult", "time": 1.5, "guard": 0.7},
 	"spear": {"clip": "sp_ult", "time": 1.15},
 	"bow": {"clip": "bw_ult", "time": 1.3},
 	"daggers": {"clip": "dg_ult", "time": 1.3},
@@ -17,6 +21,10 @@ const ULTS := {
 const SPIN := {"damage": 9.0, "posture": 14.0, "knock": [160, -60], "shake": 1.0, "stop": 0.04, "fx": "spark", "color": "#ffcf7a"}
 const SLAM := {"damage": 42.0, "posture": 70.0, "knock": [380, -260], "shake": 3.2, "stop": 0.16, "fx": "vertical", "color": "#ffcf7a"}
 const BLINK := {"damage": 20.0, "posture": 30.0, "knock": [60, -40], "shake": 1.4, "stop": 0.06, "fx": "line", "color": "#b99cff"}
+const IAI := {"damage": 30.0, "posture": 46.0, "knock": [120, -200], "shake": 3.0, "stop": 0.14, "fx": "line", "color": "#dff0ff"}
+const IAI_AT := 0.46      # the flash
+const IAI_FALL := 1.16    # the blade is flicked clean: now they are cut
+const IAI_REACH := 460.0
 const SPIN_REACH := 150.0
 const SLAM_REACH := 190.0
 const RAIN_ARROWS := 22
@@ -35,11 +43,14 @@ var _rain_left := 0
 var _rain_next := 0.0
 var _marks: Array = []
 var _home := Vector2.ZERO
+var _flashed := false
+var _fallen := false
 
 
 func _init() -> void:
+	floats = true
 	id = "ultimate"
-	action = "scythe"
+	action = "ultimate"
 	invulnerable = true
 
 
@@ -51,6 +62,9 @@ func try_start(p: Node) -> bool:
 	invulnerable = true
 	p.no_power = true
 	_slammed = false
+	_flashed = false
+	_fallen = false
+	_marks.clear()
 	_spin_next = 0.12
 	var u: Dictionary = ULTS[_kind]
 	var clip := str(u["clip"])
@@ -81,11 +95,26 @@ func try_start(p: Node) -> bool:
 
 func process(p: Node, delta: float) -> bool:
 	_t += delta
-	invulnerable = _t < GUARDED
 	var u: Dictionary = ULTS[_kind]
+	invulnerable = _t < float(u.get("guard", GUARDED))
 	if p.power > 0.0:  # its own hits don't fill the bar back up
 		p.spend_power(p.power)
 	match _kind:
+		"katana":
+			p.velocity.x = 0.0
+			if _t >= IAI_AT and not _flashed:
+				_flashed = true
+				_iai(p)
+			if _t >= IAI_FALL and not _fallen:
+				_fallen = true
+				for f in _marks:
+					if is_instance_valid(f) and not f.is_dead:
+						var at: Vector2 = f.global_position + Vector2(0, -36)
+						for i in 3:
+							SlashFx.spawn(p, "line", at + Vector2(randf_range(-14, 14), randf_range(-20, 20)), p.facing).color = Color("#dff0ff")
+						_hit(p, f, IAI)
+				SFX.play("parry", 0.8)
+				p.hit_landed.emit(p.global_position + Vector2(0, -40), Vector2(p.facing, 0), 0.18, 4.0)
 		"spear":
 			p.velocity.x = move_toward(p.velocity.x, 0.0, 3000.0 * delta)
 			if _t >= _spin_next and _t < 0.7:  # the spin: everything around him, again and again
@@ -150,6 +179,49 @@ func _hit(p: Node, f: Node, m: Dictionary) -> void:
 		m["damage"] = float(m["damage"]) * ON_BOSS
 		m["posture"] = float(m["posture"]) * ON_BOSS
 	p._strike(f, m)
+
+
+## The flash: he is past everything ahead in one step, stopped by walls and edges.
+func _iai(p: Node) -> void:
+	var start: Vector2 = p.global_position
+	var dir := float(p.facing)
+	var far := start.x + dir * 260.0
+	for f in _foes_near(p, IAI_REACH):
+		if signf(f.global_position.x - start.x) == dir and absf(f.global_position.y - start.y) < 120.0:
+			far = maxf(far * dir, (f.global_position.x + dir * 70.0) * dir) * dir
+	var wall: Dictionary = p._ray(start + Vector2(0, -40), Vector2(far, start.y - 40.0))
+	if not wall.is_empty():
+		far = wall.position.x - dir * 26.0
+	var end := start
+	var x := far
+	while absf(x - start.x) > 20.0:  # not over a pit: back off until there is floor
+		var down: Dictionary = p._ray(Vector2(x, start.y - 60.0), Vector2(x, start.y + 80.0))
+		if not down.is_empty() and p._fits(Vector2(x, down.position.y - 1.0)):
+			end = Vector2(x, down.position.y - 1.0)
+			break
+		x -= dir * 30.0
+	if end == start and not p.is_on_floor() and p._fits(Vector2(far, start.y)):
+		end = Vector2(far, start.y)  # cast in the air: he flashes straight across
+	for i in 6:  # afterimages along the way
+		p.global_position = start.lerp(end, i / 6.0)
+		p._ghost()
+	p.global_position = end
+	var s := Streak.new()
+	s.from = start + Vector2(0, -40)
+	s.to = end + Vector2(0, -40)
+	s.color = Color("#dff0ff")
+	s.top_level = true
+	s.z_index = 5
+	p.add_child(s)
+	for f in p.get_tree().get_nodes_in_group("combatants"):
+		if f == p or f.is_dead or f.is_in_group("player"):
+			continue
+		var lo := minf(start.x, end.x) - 30.0
+		var hi := maxf(start.x, end.x) + 30.0
+		if f.global_position.x >= lo and f.global_position.x <= hi and absf(f.global_position.y - start.y) < 120.0:
+			_marks.append(f)
+	SFX.play("dash", 0.8)
+	Cine.play(p, 1.3, 0.8)
 
 
 ## Where he can stand beside a foe: in plain sight of where he started, on the floor.

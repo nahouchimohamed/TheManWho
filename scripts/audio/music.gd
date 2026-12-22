@@ -101,6 +101,17 @@ func _load_config() -> void:
 		_resume = r
 
 
+## Pull the music down under something that must be heard (the snap's clock).
+func duck(on: bool) -> void:
+	var idx := AudioServer.get_bus_index(BUS_NAME)
+	if idx < 0:
+		return
+	var from := AudioServer.get_bus_volume_db(idx)
+	var to := _volume_db - 16.0 if on else _volume_db
+	var tw := create_tween()
+	tw.tween_method(func(v: float): AudioServer.set_bus_volume_db(idx, v), from, to, 0.35)
+
+
 func _ensure_bus() -> String:
 	var idx := AudioServer.get_bus_index(BUS_NAME)
 	if idx < 0:

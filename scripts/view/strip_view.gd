@@ -105,7 +105,7 @@ func clear_zone_colors() -> void:
 func _process(delta: float) -> void:
 	if not _playing:
 		return
-	_time += delta
+	_time += delta * speed_scale
 	var a: Dictionary = _m["anims"][_sheet]
 	var length := float(a["frames"]) / float(a["fps"])
 	if not a.get("loop", false) and _time >= length:

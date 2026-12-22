@@ -35,6 +35,7 @@ const ANIMS := {
 }
 
 var animation: StringName = &""
+var speed_scale := 1.0  ## slowed time (the snap's circle) plays the art slower
 var flip_h: bool = false:
 	set(v):
 		if v == flip_h:
